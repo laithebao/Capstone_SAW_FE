@@ -129,7 +129,7 @@ export default function QCInspectionCreatePage() {
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
             Kiểm định chất lượng ·{' '}
-            <button onClick={() => navigate(ROUTES.QC_INSPECTIONS)} className="hover:underline">
+            <button onClick={() => navigate(ROUTES.QC_INSPECTIONS)} className="text-xs font-bold uppercase tracking-wider hover:underline">
               Danh sách
             </button>{' '}
             · Tạo phiếu mới

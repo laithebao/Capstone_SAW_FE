@@ -150,7 +150,17 @@ export function buildChecks(criteria: CriterionRow[], effectiveFrom: string, req
       ? [{ label: 'Ngày hiệu lực (từ hôm nay trở đi)', ok: effectiveFrom.length > 0 && effectiveFrom >= today }]
       : []),
     { label: 'Có ít nhất 1 tiêu chí', ok: criteria.length > 0 },
+    {
+      label: 'Có ít nhất 1 tiêu chí phân hạng (NUMBER hoặc TEXT có quy tắc xếp hạng)',
+      ok: criteria.some(r =>
+        (r.dataType === 'NUMBER' || r.dataType === 'TEXT') && r.gradeRules.length > 0,
+      ),
+    },
     { label: 'Tất cả tiêu chí có mã & tên', ok: criteria.every(r => r.code.trim() && r.name.trim()) },
+    {
+      label: 'Tiêu chí NUMBER: nhập đơn vị',
+      ok: criteria.every(r => r.dataType !== 'NUMBER' || r.unit.trim().length > 0),
+    },
     {
       label: 'Mã tiêu chí không trùng nhau',
       ok: (() => {
@@ -326,8 +336,10 @@ export function CriterionBlock({
         {/* Unit (NUMBER only) */}
         {row.dataType === 'NUMBER' && (
           <input value={row.unit} onChange={e => onUpdateRow('unit', e.target.value)}
-            placeholder="Đơn vị"
-            className="h-8 w-16 rounded border border-slate-200 bg-white px-2 text-xs text-slate-600 focus:border-emerald-400 focus:outline-none" />
+            required
+            aria-label="Đơn vị (bắt buộc)"
+            placeholder="Đơn vị *"
+            className="h-8 w-20 rounded border border-slate-200 bg-white px-2 text-xs text-slate-600 focus:border-emerald-400 focus:outline-none" />
         )}
 
         {/* Grade badges (compact summary) */}
