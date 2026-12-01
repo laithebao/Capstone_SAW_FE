@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { getAuthErrorMessage } from '@/services/authService'
+import { validateInspectionMeasurements } from '@/utils/inspectionCompletion'
 import {
   getVietnamDateTimeLocal,
   toVietnamIsoString,
@@ -10,6 +11,7 @@ import type { QcInspectionDetailDto, CreateEnvironmentLogRequest, EnvironmentLog
 
 interface Props {
   inspection: QcInspectionDetailDto
+  disabled: boolean
   onSaved: () => Promise<void>
   createEnvironmentLog: (req: CreateEnvironmentLogRequest) => Promise<EnvironmentLogDto>
 }
@@ -20,7 +22,7 @@ const SOURCE_OPTS = [
   { value: 'IMPORT',     label: 'Import dữ liệu' },
 ] as const
 
-export default function QCEnvironmentTab({ inspection, onSaved, createEnvironmentLog }: Props) {
+export default function QCEnvironmentTab({ inspection, disabled, onSaved, createEnvironmentLog }: Props) {
   const formId = useId()
 
   const [temperatureC, setTemperatureC] = useState('')
@@ -51,7 +53,13 @@ export default function QCEnvironmentTab({ inspection, onSaved, createEnvironmen
   )
 
   async function handleSave() {
-    if (!temperatureC) { setError('Nhiệt độ là bắt buộc.'); return }
+    if (disabled || saving) return
+    const validationError = validateInspectionMeasurements(temperatureC, humidityPct)
+    if (validationError) { setError(validationError); return }
+    if (!recordedAt || !Number.isFinite(new Date(toVietnamIsoString(recordedAt)).getTime())) {
+      setError('Vui lòng nhập thời điểm đo hợp lệ.')
+      return
+    }
 
     if (isFutureVietnamTime(recordedAt)) {
       setError(`Thời điểm đo không được là thời gian trong tương lai (Hiện tại ở Việt Nam: ${formatVietnamDateTime(new Date())}).`)
@@ -65,7 +73,7 @@ export default function QCEnvironmentTab({ inspection, onSaved, createEnvironmen
         warehouseLocationId: undefined,   // không yêu cầu trong phiên kiểm định (lô chưa nhập kho)
         qcInspectionId:      inspection.id,
         temperatureC:        Number(temperatureC),
-        humidityPct:         humidityPct ? Number(humidityPct) : undefined,
+        humidityPct:         Number(humidityPct),
         sourceType,
         sensorIdentifier:    sensorId.trim() || undefined,
         recordedAt:          toVietnamIsoString(recordedAt),
@@ -91,7 +99,8 @@ export default function QCEnvironmentTab({ inspection, onSaved, createEnvironmen
 
   return (
     <div className="space-y-5">
-      <h2 className="text-sm font-bold text-slate-800">Nhật ký nhiệt độ bảo quản</h2>
+      <h2 className="text-sm font-bold text-slate-800">Nhật ký nhiệt độ và độ ẩm bảo quản</h2>
+      {!disabled && <p className="text-xs text-slate-500">Cần lưu ít nhất một bản ghi có đủ nhiệt độ và độ ẩm trước khi hoàn thành phiếu.</p>}
 
       {/* Expected temp + humidity range from supplier */}
       {(expectedMinTempC !== null || expectedMaxTempC !== null || expectedMinHumidityPct !== null || expectedMaxHumidityPct !== null) && (
@@ -120,12 +129,12 @@ export default function QCEnvironmentTab({ inspection, onSaved, createEnvironmen
         }`}>
           {savedLog.isTempOutOfRange
             ? `Đã lưu — Nhiệt độ ${savedLog.temperatureC}°C nằm ngoài ngưỡng bảo quản!`
-            : 'Đã ghi nhận nhiệt độ bảo quản.'}
+            : 'Đã ghi nhận nhiệt độ và độ ẩm bảo quản.'}
         </div>
       )}
 
       {/* Input form */}
-      <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+      {!disabled && <fieldset disabled={saving} className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
         <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">Ghi nhận mới</h3>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <label className="block space-y-1">
@@ -135,6 +144,7 @@ export default function QCEnvironmentTab({ inspection, onSaved, createEnvironmen
             <input
               id={`${formId}-temp`}
               type="number"
+              required
               step="any"
               value={temperatureC}
               onChange={e => setTemperatureC(e.target.value)}
@@ -149,10 +159,13 @@ export default function QCEnvironmentTab({ inspection, onSaved, createEnvironmen
           </label>
 
           <label className="block space-y-1">
-            <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Độ ẩm (%)</span>
+            <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+              Độ ẩm (%) <span className="text-rose-500">*</span>
+            </span>
             <input
               id={`${formId}-humidity`}
               type="number"
+              required
               step="any"
               min="0"
               max="100"
@@ -228,14 +241,14 @@ export default function QCEnvironmentTab({ inspection, onSaved, createEnvironmen
             onClick={() => void handleSave()}
             className="h-9 rounded-lg bg-emerald-700 px-5 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-60"
           >
-            {saving ? 'Đang ghi nhận...' : 'Ghi nhận nhiệt độ'}
+            {saving ? 'Đang ghi nhận...' : 'Ghi nhận nhiệt độ và độ ẩm'}
           </button>
         </div>
 
         <p className="text-[10px] text-slate-400">
           Nhật ký môi trường là bất biến — không thể xóa hoặc sửa sau khi ghi.
         </p>
-      </div>
+      </fieldset>}
 
       {/* Log history */}
       {logs.length > 0 && (

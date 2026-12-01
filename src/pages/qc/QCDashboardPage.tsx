@@ -114,7 +114,7 @@ export default function QCDashboardPage() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard
-            label="Chờ kiểm định (DRAFT)"
+            label="Nháp"
             value={draft}
             note={draft > 0 ? 'Cần khai báo tỷ lệ' : 'Không có'}
             icon="pending"
@@ -295,9 +295,9 @@ export default function QCDashboardPage() {
               <h2 className="mb-4 text-sm font-bold text-slate-800">Phân bổ trạng thái</h2>
               <div className="space-y-3">
                 {[
-                  { label: 'DRAFT',       count: draft,      color: 'bg-amber-400',   pct: items.length },
-                  { label: 'IN_PROGRESS', count: inProgress, color: 'bg-blue-500',    pct: items.length },
-                  { label: 'COMPLETED',   count: completed,  color: 'bg-emerald-500', pct: items.length },
+                  { label: 'Nháp',            count: draft,      color: 'bg-amber-400',   pct: items.length },
+                  { label: 'Đang kiểm định', count: inProgress, color: 'bg-blue-500',    pct: items.length },
+                  { label: 'Đã hoàn thành',  count: completed,  color: 'bg-emerald-500', pct: items.length },
                 ].map(row => (
                   <div key={row.label}>
                     <div className="mb-1 flex justify-between text-xs">

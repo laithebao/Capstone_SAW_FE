@@ -18,6 +18,7 @@ import { getAuthErrorMessage } from '@/services/authService'
 import { ROUTES } from '@/constants/routes'
 import { ROLES } from '@/constants/roles'
 import { formatVietnamDateTime } from '@/utils/vietnamTime'
+import { getInspectionCompletionIssues, isCriterionResultFilled } from '@/utils/inspectionCompletion'
 import { QcStatusBadge, QcResultBadge, GradeEvaluationBadge } from '@/components/inspection/QcSharedComponents'
 import type {
   QcInspectionDetailDto,
@@ -65,6 +66,7 @@ export default function QCInspectionDetailPage() {
   const isOwner  = !!inspection && inspection.qcAccountId === user?.id
   const canEdit  = isAdmin || (user?.role === 'QC_STAFF' && isOwner)
   const canReject = isAdmin
+  const completionIssues = inspection ? getInspectionCompletionIssues(inspection) : []
 
   const reload = useCallback(async () => {
     try {
@@ -103,6 +105,15 @@ export default function QCInspectionDetailPage() {
     if (!showFinalizeConfirm || finalizing || !canEdit || !isInProgress) return
     setFinalizing(true); setError(''); setActionMsg('')
     try {
+      // Recheck saved data so deleted evidence or unsaved inputs cannot satisfy completion.
+      const latest = await getQcInspection(inspId)
+      setInspection(latest)
+      const issues = getInspectionCompletionIssues(latest)
+      if (issues.length > 0) {
+        setError(`Chưa thể hoàn thành phiếu: ${issues.map(issue => issue.message).join(' ')}`)
+        if (issues[0].tab !== 'temp_log' || canManageStorageEnvironment) setActiveTab(issues[0].tab)
+        return
+      }
       const res = await finalizeInspection(inspId)
       setFinalizeResult(res)
       await reload()
@@ -155,7 +166,7 @@ export default function QCInspectionDetailPage() {
       count: inspection?.images.length },
   ]
   if (canManageStorageEnvironment) {
-    TABS.push({ key: 'temp_log', label: 'Nhiệt độ bảo quản', count: inspection?.environmentLogs.length })
+    TABS.push({ key: 'temp_log', label: 'Nhiệt ẩm bảo quản', count: inspection?.environmentLogs.length })
   }
 
   const inputCls = 'h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 disabled:bg-slate-50'
@@ -216,8 +227,8 @@ export default function QCInspectionDetailPage() {
             {canEdit && isInProgress && (
               <button
                 id="btn-finalize"
-                disabled={finalizing}
-                onClick={() => setShowFinalizeConfirm(true)}
+                disabled={finalizing || completionIssues.length > 0}
+                onClick={() => { if (completionIssues.length === 0) setShowFinalizeConfirm(true) }}
                 className="h-9 rounded-lg bg-emerald-700 px-5 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-60"
               >
                 {finalizing ? 'Đang đánh giá...' : 'Hoàn thành & Đánh giá'}
@@ -336,7 +347,7 @@ export default function QCInspectionDetailPage() {
           </div>
           {isDraft && (
             <p className="text-xs text-amber-600">
-              Phiếu đang ở DRAFT — khai báo tỷ lệ lấy mẫu để chuyển sang IN_PROGRESS.
+              Phiếu đang ở trạng thái Nháp. Khai báo tỷ lệ lấy mẫu để chuyển sang Đang kiểm định.
             </p>
           )}
         </div>
@@ -414,8 +425,9 @@ export default function QCInspectionDetailPage() {
           {activeTab === 'temp_log' && canManageStorageEnvironment && (
             <QCEnvironmentTab
               inspection={inspection}
+              disabled={isCompleted || !canEdit}
               onSaved={reload}
-              createEnvironmentLog={canEdit ? createEnvironmentLog : async () => { throw new Error('Read-only') }}
+              createEnvironmentLog={createEnvironmentLog}
             />
           )}
         </div>
@@ -495,17 +507,12 @@ function InfoCard({ label, value, mono }: { label: string; value: string; mono?:
 function OverviewTab({ inspection }: { inspection: QcInspectionDetailDto }) {
   const gradedCriteria = inspection.criteriaResults.filter(c => c.dataType !== 'BOOLEAN')
   const boolCriteria   = inspection.criteriaResults.filter(c => c.dataType === 'BOOLEAN')
-  const totalRequired  = inspection.criteriaResults.filter(c => c.isRequired).length
-
-  // "Đã nhập" = có ít nhất 1 trong 3 giá trị không null
-  const isFilled = (c: { numericValue: number | null; textValue: string | null; booleanValue: boolean | null }) =>
-    c.numericValue !== null || c.textValue !== null || c.booleanValue !== null
-
-  const filledCount = inspection.criteriaResults.filter(c => c.isRequired && isFilled(c)).length
+  const totalRequired = inspection.criteriaResults.length
+  const filledCount = inspection.criteriaResults.filter(isCriterionResultFilled).length
 
   // "Đạt" = chỉ đếm những tiêu chí ĐÃ NHẬP và isPassed = true
-  const passedCount  = inspection.criteriaResults.filter(c => isFilled(c) && c.isPassed).length
-  const failedCount  = inspection.criteriaResults.filter(c => isFilled(c) && !c.isPassed).length
+  const passedCount  = inspection.criteriaResults.filter(c => isCriterionResultFilled(c) && c.isPassed).length
+  const failedCount  = inspection.criteriaResults.filter(c => isCriterionResultFilled(c) && !c.isPassed).length
 
   return (
     <div className="space-y-5">
