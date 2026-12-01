@@ -75,7 +75,7 @@ export function CriterionResultInput({
   disabled = false,
   onChange,
 }: CriterionResultInputProps) {
-  const { dataType, unit, criterionCode, criterionName, criterionGroup, isCritical, isRequired } = criterion
+  const { dataType, unit, criterionCode, criterionName, criterionGroup, isCritical } = criterion
 
   return (
     <div className="space-y-2">
@@ -92,9 +92,7 @@ export function CriterionResultInput({
             Nghiêm trọng
           </span>
         )}
-        {isRequired && (
-          <span className="text-[10px] text-rose-500">*</span>
-        )}
+        <span className="text-[10px] text-rose-500" title="Bắt buộc nhập và lưu trước khi hoàn thành phiếu">*</span>
       </div>
 
       {/* BOOLEAN — Pass/Fail gate only (not graded) */}
@@ -103,6 +101,7 @@ export function CriterionResultInput({
           <label className="flex items-center gap-2 cursor-pointer">
             <input
               type="radio"
+              required
               name={`bool-${criterion.criterionId}`}
               disabled={disabled}
               checked={criterion.booleanValue === true}
@@ -114,6 +113,7 @@ export function CriterionResultInput({
           <label className="flex items-center gap-2 cursor-pointer">
             <input
               type="radio"
+              required
               name={`bool-${criterion.criterionId}`}
               disabled={disabled}
               checked={criterion.booleanValue === false}
@@ -133,6 +133,7 @@ export function CriterionResultInput({
         <div className="flex items-center gap-2">
           <input
             type="number"
+            required
             disabled={disabled}
             value={criterion.numericValue ?? ''}
             onChange={e => onChange(criterion.criterionId, 'numericValue',
@@ -152,6 +153,7 @@ export function CriterionResultInput({
       {dataType === 'TEXT' && (
         <div className="flex items-center gap-2">
           <select
+            required
             disabled={disabled}
             value={criterion.textValue ?? ''}
             onChange={e => onChange(criterion.criterionId, 'textValue', e.target.value || undefined)}
