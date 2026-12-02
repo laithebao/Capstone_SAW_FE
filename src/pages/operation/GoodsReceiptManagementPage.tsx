@@ -19,7 +19,7 @@ export default function GoodsReceiptManagementPage() {
   const [draft, setDraft] = useState(defaults)
   const [filters, setFilters] = useState(defaults)
   const options = useGoodsReceiptResource(getGoodsReceiptOptions)
-  const result = useGoodsReceiptResource(useCallback((signal: AbortSignal) => getGoodsReceipts(filters, signal), [filters]), true)
+  const result = useGoodsReceiptResource(useCallback((signal: AbortSignal) => getGoodsReceipts(filters, signal), [filters]), false, true)
   const hasFilters = !!(filters.search || filters.supplierId || filters.warehouseLocationId || filters.status || filters.fromDate || filters.toDate)
   const total = result.data?.totalCount ?? 0
   const pages = Math.max(1, Math.ceil(total / filters.pageSize))

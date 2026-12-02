@@ -29,10 +29,10 @@ export async function getWarehouseDistributorOrders(
   });
   return response.data.data;
 }
-export async function getWarehouseDistributorOrder(id: number) {
+export async function getWarehouseDistributorOrder(id: number, signal?: AbortSignal) {
   const response = await apiClient.get<
     ApiResponse<WarehouseDistributorOrderDetail>
-  >(`/warehouse-manager/orders/${id}`);
+  >(`/warehouse-manager/orders/${id}`, { signal });
   return response.data.data;
 }
 export async function approveWarehouseDistributorOrder(id: number) {

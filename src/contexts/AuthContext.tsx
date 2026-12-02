@@ -30,7 +30,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.location.replace(next ? ROLE_HOME_ROUTES[next.user.role] : ROUTES.LOGIN)
       return
     }
-    applySession(next)
+    if (JSON.stringify(next) !== JSON.stringify(sessionRef.current)) applySession(next)
   }, [applySession])
 
   useEffect(() => {

@@ -1,8 +1,8 @@
 import { useRef } from 'react'
 import { formatCurrencyInput, parseCurrencyInput } from '@/utils/currency'
-export default function CurrencyInput({ value, onChange, className }: { value: string; onChange: (v: string) => void; className?: string }) {
+export default function CurrencyInput({ value, onChange, className, label = 'Đơn giá thu mua', disabled = false }: { value: string; onChange: (v: string) => void; className?: string; label?: string; disabled?: boolean }) {
   const ref = useRef<HTMLInputElement>(null)
-  return <input ref={ref} aria-label="Đơn giá thu mua" inputMode="decimal" required className={className} value={formatCurrencyInput(value)} placeholder="Ví dụ: 25.000" onKeyDown={e => {
+  return <input ref={ref} aria-label={label} disabled={disabled} inputMode="decimal" required className={className} value={formatCurrencyInput(value)} placeholder="Ví dụ: 25.000" onKeyDown={e => {
     const field = e.currentTarget, start = field.selectionStart ?? 0, end = field.selectionEnd ?? start
     if (start !== end || e.ctrlKey || e.metaKey || e.altKey) return
     // Skip a generated grouping separator so backspace/delete removes a digit.
