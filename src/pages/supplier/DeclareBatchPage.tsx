@@ -186,7 +186,9 @@ export const DeclareBatchPage: React.FC = () => {
   // Tải lại hạn mức đúng chu kỳ mỗi khi ngày giao dự kiến thay đổi.
   useEffect(() => {
     const controller = new AbortController();
+    let requestVersion = 0;
     const fetchContracts = async () => {
+      const version = ++requestVersion;
       try {
         setIsLoadingContracts(true);
         setInitialDataError(null);
@@ -196,6 +198,7 @@ export const DeclareBatchPage: React.FC = () => {
             : undefined,
           controller.signal,
         );
+        if (controller.signal.aborted || version !== requestVersion) return;
         setEligibleContracts(contracts);
         const selectedId = Number(getValues('supplyContractId'));
         if (selectedId > 0 && !contracts.some((contract) => contract.id === selectedId)) {
@@ -204,16 +207,23 @@ export const DeclareBatchPage: React.FC = () => {
           setValue('productName', '', { shouldValidate: true });
         }
       } catch (error) {
-        if (!controller.signal.aborted) {
+        if (!controller.signal.aborted && version === requestVersion) {
           console.error('Lỗi khi tải hợp đồng:', error);
           setInitialDataError(getAuthErrorMessage(error, 'Không thể tải hạn mức hợp đồng.'));
         }
       } finally {
-        if (!controller.signal.aborted) setIsLoadingContracts(false);
+        if (!controller.signal.aborted && version === requestVersion) setIsLoadingContracts(false);
       }
     };
     fetchContracts();
-    return () => controller.abort();
+    const refresh = () => { if (document.visibilityState === 'visible') void fetchContracts(); };
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      controller.abort();
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
   }, [currentExpectedDeliveryDate, getValues, setValue]);
 
   const selectedContract = useMemo(
@@ -359,7 +369,7 @@ export const DeclareBatchPage: React.FC = () => {
               </option>
               {eligibleContracts.map((contract) => (
                 <option key={contract.id} value={contract.id} disabled={contract.remainingQuantityKg <= 0}>
-                  {contract.contractCode} — {contract.cropTypeName} — còn {weight.format(contract.remainingQuantityKg)} kg
+                  {contract.contractCode} — {contract.cropTypeName} — có thể khai báo {weight.format(contract.remainingQuantityKg)} kg
                 </option>
               ))}
             </select>
@@ -397,11 +407,14 @@ export const DeclareBatchPage: React.FC = () => {
                 <div><p className="text-gray-500">Rau củ</p><p className="font-bold text-gray-900">{selectedContract.cropTypeName}</p></div>
                 <div><p className="text-gray-500">Sản lượng cam kết</p><p className="font-bold text-gray-900">{weight.format(selectedContract.deliveryQuantityKg)} kg/{periodLabel(selectedContract.deliveryPeriod)}</p></div>
                 <div>
-                  <p className="text-gray-500">Đã khai báo / Còn lại</p>
-                  <p className="font-bold text-gray-900">{weight.format(selectedContract.usedQuantityKg)} / <span className="text-emerald-700">{weight.format(selectedContract.remainingQuantityKg)} kg</span></p>
+                  <p className="text-gray-500">Tiến độ giao hàng</p>
+                  <p className="font-bold text-gray-900">Đã nhập kho: {weight.format(selectedContract.deliveredQuantityKg)} kg</p>
+                  <p className="mt-1 text-gray-600">Đang chờ xử lý: {weight.format(selectedContract.pendingQuantityKg)} kg</p>
+                  <p className="mt-1 font-semibold text-emerald-700">Còn phải giao: {weight.format(selectedContract.outstandingQuantityKg)} kg</p>
+                  <p className="mt-1 text-gray-600">Có thể khai báo thêm: {weight.format(selectedContract.remainingQuantityKg)} kg</p>
                   <p className="mt-1 text-[10px] text-gray-500">Kỳ giao: {formatDate(selectedContract.quotaPeriodStartDate)} – {formatDate(selectedContract.quotaPeriodEndDate)}</p>
                   {selectedContract.remainingQuantityKg <= 0 ? (
-                    <p className="mt-1 text-[11px] font-semibold text-emerald-700">Đã giao đủ sản lượng kỳ này</p>
+                    <p className="mt-1 text-[11px] font-semibold text-emerald-700">{selectedContract.outstandingQuantityKg <= 0 ? 'Đã giao đủ sản lượng kỳ này' : 'Đã đủ khối lượng chờ xử lý; chưa giao đủ đến khi nhập kho'}</p>
                   ) : selectedQuotaDaysLeft !== null && (
                     <p className={`mt-1 text-[11px] font-semibold ${selectedQuotaDaysLeft < 0 ? 'text-rose-700' : selectedQuotaDaysLeft <= 1 ? 'text-amber-700' : 'text-emerald-700'}`}>
                       {selectedQuotaDaysLeft < 0
