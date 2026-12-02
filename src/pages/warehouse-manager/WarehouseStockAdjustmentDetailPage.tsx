@@ -1,4 +1,5 @@
 import FormNotification from '@/components/common/FormNotification'
+import { useBackgroundRefresh } from '@/hooks/useBackgroundRefresh'
 import { formatVietnamDateTime } from '@/utils/vietnamTime'
 import AdjustmentResolutionPanel from '@/features/operation/components/AdjustmentResolutionPanel'
 import axios from 'axios'
@@ -29,6 +30,12 @@ function ReviewContent({ id }: { id: number }) {
   const [pending, setPending] = useState<{ decision: 'APPROVE' | 'REJECT'; snapshot: string } | null>(null)
   const current = useRef<AdjustmentReviewDetail | null>(null), explicit = useRef(false), sending = useRef(false)
   const operation = useRef({ payload: '', id: '' })
+  useBackgroundRefresh(async signal => {
+    const result = await getAdjustmentReview(id, signal)
+    if (signal.aborted) return
+    if (current.current && current.current.reviewSnapshot !== result.reviewSnapshot) setNeedsReload(true)
+    current.current = result; setData(result)
+  }, !loading && !busy && !pending, id)
   useEffect(() => {
     const c = new AbortController()
     const timer = setTimeout(async () => {

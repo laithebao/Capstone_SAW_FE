@@ -1,10 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { getCropType, getCropTypeLookup, type CropType, type CropTypeListResponse } from '@/services/cropTypeService'
+import DropdownPopover from './DropdownPopover'
 
 export default function CropTypeLookupSelect({ value, onChange, categoryId, enabled = true, disabledIds = [] }: {
   value: number; onChange: (crop: CropType) => void; categoryId?: number; enabled?: boolean; disabledIds?: number[]
 }) {
   const listId = useId(), cache = useRef(new Map<number, CropType>())
+  const anchor = useRef<HTMLInputElement>(null), panel = useRef<HTMLDivElement>(null)
   const [search, setSearch] = useState(''), [page, setPage] = useState(1), [attempt, setAttempt] = useState(0)
   const [open, setOpen] = useState(false), [index, setIndex] = useState(-1)
   const [result, setResult] = useState<{ key: string; data?: CropTypeListResponse; error?: string }>()
@@ -36,8 +38,8 @@ export default function CropTypeLookupSelect({ value, onChange, categoryId, enab
     if (disabledIds.includes(crop.id)) return
     cache.current.set(crop.id, crop); setSearch(crop.name); setSelected(crop); setOpen(false); setIndex(-1); setPage(1); onChange(crop)
   }
-  return <div className="relative space-y-1" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false) }}>
-    <input aria-label="Tìm nông sản" role="combobox" aria-autocomplete="list" aria-expanded={enabled && open} aria-controls={listId}
+  return <div className="relative space-y-1" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node) && !panel.current?.contains(e.relatedTarget as Node)) setOpen(false) }}>
+    <input ref={anchor} aria-label="Tìm nông sản" role="combobox" aria-autocomplete="list" aria-expanded={enabled && open} aria-controls={listId}
       aria-activedescendant={open && items[index] ? `${listId}-${index}` : undefined} autoComplete="off" disabled={!enabled}
       placeholder="Gõ tên hoặc mã để chọn nông sản" value={search}
       className="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-50 disabled:bg-slate-100"
@@ -54,7 +56,7 @@ export default function CropTypeLookupSelect({ value, onChange, categoryId, enab
         }
         if (e.key === 'Enter' && open) { e.preventDefault(); const crop = items[index] ?? items.find(c => !disabledIds.includes(c.id)); if (crop && !loading) choose(crop) }
       }} />
-    {enabled && open && <div className="absolute left-0 right-0 z-40 mt-1 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
+    <DropdownPopover anchor={anchor} panel={panel} open={enabled && open} onClose={() => setOpen(false)}>
       <ul id={listId} role="listbox" aria-label="Gợi ý nông sản" aria-busy={loading} className="max-h-64 overflow-y-auto">
         {loading ? <li className="p-3 text-sm text-slate-500">Đang tìm nông sản...</li> : current?.error ? <li role="alert" className="p-3 text-sm text-rose-700">{current.error}<button type="button" onClick={() => setAttempt(n => n + 1)} className="ml-2 underline">Thử lại</button></li> : !items.length ? <li className="p-3 text-sm text-slate-500">Không có nông sản phù hợp.</li> : items.map((crop, i) => <li id={`${listId}-${i}`} key={crop.id} role="option" aria-selected={value === crop.id} aria-disabled={disabledIds.includes(crop.id)}
           onMouseDown={e => e.preventDefault()} onMouseEnter={() => setIndex(i)} onClick={() => choose(crop)}
@@ -63,7 +65,7 @@ export default function CropTypeLookupSelect({ value, onChange, categoryId, enab
         </li>)}
       </ul>
       {!loading && current?.data && current.data.totalCount > 20 && <div className="flex items-center justify-between gap-2 border-t border-slate-100 p-2 text-xs text-slate-500"><button type="button" disabled={page <= 1} className="rounded border px-2 py-1 disabled:opacity-40" onClick={() => { setPage(n => n - 1); setIndex(-1) }}>Trước</button><span>Trang {page}/{pages} · {current.data.totalCount} nông sản</span><button type="button" disabled={page >= pages} className="rounded border px-2 py-1 disabled:opacity-40" onClick={() => { setPage(n => n + 1); setIndex(-1) }}>Sau</button></div>}
-    </div>}
+    </DropdownPopover>
     {selectedError && <p role="alert" className="text-xs text-rose-700">{selectedError}<button type="button" className="ml-2 underline" onClick={() => setAttempt(n => n + 1)}>Thử lại</button></p>}
     {value > 0 && selected?.id === value && <p className="text-xs text-slate-500">Đã chọn: {selected.name}</p>}
   </div>

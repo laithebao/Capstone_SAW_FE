@@ -1,3 +1,4 @@
+import { getVietnamTomorrowInput } from '@/utils/vietnamTime'
 import { getVietnamDateInput } from '@/utils/vietnamTime'
 import { parseApiTimestamp } from '@/utils/vietnamTime'
 import { optionalNumericInput, type DeclareBatchFormInput } from '@/features/supplier/schemas/supplierBatchSchema';
@@ -98,7 +99,7 @@ export const DeclareBatchPage: React.FC = () => {
       expectedMinHumidityPct: undefined,
       expectedMaxHumidityPct: undefined,
       expiryDate: '',
-      expectedDeliveryDate: '',
+      expectedDeliveryDate: getVietnamTomorrowInput(),
     },
   });
 
@@ -694,6 +695,7 @@ export const DeclareBatchPage: React.FC = () => {
                   </label>
                   <input
                     type="date"
+                    min={getVietnamTomorrowInput()}
                     {...register('expectedDeliveryDate')}
                     className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3.5 py-2.5 text-xs text-gray-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
@@ -710,6 +712,7 @@ export const DeclareBatchPage: React.FC = () => {
                 </label>
                 <input
                   type="date"
+                  min={currentExpectedDeliveryDate && currentExpectedDeliveryDate > getVietnamTomorrowInput() ? currentExpectedDeliveryDate : getVietnamTomorrowInput()}
                   {...register('expiryDate')}
                   className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3.5 py-2.5 text-xs text-gray-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />

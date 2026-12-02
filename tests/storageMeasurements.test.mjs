@@ -1,8 +1,18 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { declareBatchSchema, updateBatchSchema } from '../src/features/supplier/schemas/supplierBatchSchema.ts'
+import { getVietnamDateInput, getVietnamTomorrowInput } from '../src/utils/vietnamTime.ts'
 
-const valid = { supplyContractId: 1, cropTypeId: 1, growingAreaId: 1, productName: 'Mango', unit: 'Kg', declaredQuantity: 250.123, harvestDate: '2026-01-01', expectedDeliveryDate: '2026-01-02' }
+const valid = { supplyContractId: 1, cropTypeId: 1, growingAreaId: 1, productName: 'Mango', unit: 'Kg', declaredQuantity: 250.123, harvestDate: '2026-01-01', expectedDeliveryDate: getVietnamTomorrowInput() }
+
+test('new declarations require future delivery and expiry; expiry cannot precede delivery', () => {
+  const today = getVietnamDateInput(), tomorrow = getVietnamTomorrowInput()
+  assert.equal(declareBatchSchema.safeParse({ ...valid, expectedDeliveryDate: today }).success, false)
+  assert.equal(declareBatchSchema.safeParse({ ...valid, expiryDate: today }).success, false)
+  assert.equal(declareBatchSchema.safeParse({ ...valid, expiryDate: tomorrow }).success, true)
+  const later = new Date(tomorrow + 'T00:00:00Z'); later.setUTCDate(later.getUTCDate() + 1)
+  assert.equal(declareBatchSchema.safeParse({ ...valid, expectedDeliveryDate: later.toISOString().slice(0, 10), expiryDate: tomorrow }).success, false)
+})
 
 test('storage inputs accept fractional measurements for the API to round without changing weight precision', () => {
   for (const schema of [declareBatchSchema, updateBatchSchema]) {

@@ -57,15 +57,6 @@ export default function ProductBatchDetailPage() {
     return () => { window.clearTimeout(timer); controller.abort() }
   }, [batchId, validId, reloadKey])
 
-  useEffect(() => {
-    const refresh = () => { if (document.visibilityState === 'visible') setReloadKey((key) => key + 1) }
-    window.addEventListener('focus', refresh)
-    document.addEventListener('visibilitychange', refresh)
-    return () => {
-      window.removeEventListener('focus', refresh)
-      document.removeEventListener('visibilitychange', refresh)
-    }
-  }, [])
 
   return <div className={user?.role === ROLES.WAREHOUSE_MANAGER ? "saw-wm-batch-detail space-y-5" : "mx-auto max-w-[1200px] space-y-5"}>
     <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">

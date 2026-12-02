@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import FormNotification from '@/components/common/FormNotification';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { isSupplierProfileDeclared } from '@/features/supplier/profileStatus';
 import { useSupplierProfile } from '@/features/supplier/useSupplierProfile';
@@ -9,6 +10,10 @@ import { ROUTES } from '@/constants/routes';
 export const SupplierProfilePage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const [successMessage, setSuccessMessage] = useState<string>(location.state?.successMessage ?? '');
+  useEffect(() => {
+    if (location.state?.successMessage) navigate(location.pathname, { replace: true, state: null });
+  }, [location.pathname, location.state, navigate]);
   const { loading, profile, error, retry } = useSupplierProfile(location.pathname);
 
   if (loading) {
@@ -42,10 +47,10 @@ export const SupplierProfilePage: React.FC = () => {
   if (!profile) return null;
 
   return (
-    <SupplierProfileView 
+    <><FormNotification warehouse tone="success" message={successMessage} onDismiss={() => setSuccessMessage('')} /><SupplierProfileView
       profile={profile} 
       onEdit={() => navigate(ROUTES.SUPPLIER_PROFILE_EDIT)} 
-    />
+    /></>
   );
 };
 

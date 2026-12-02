@@ -14,7 +14,7 @@ export default function DistributorOrderDetailPage() {
   const id = Number(useParams().id)
   const location = useLocation()
   // Returning from the native file picker must not reload and unmount the refusal form.
-  const result = useDistributorResource(useCallback((signal: AbortSignal) => getDistributorOrder(id, signal), [id]), { refreshOnFocus: false })
+  const result = useDistributorResource(useCallback((signal: AbortSignal) => getDistributorOrder(id, signal), [id]), { refreshOnFocus: false, live: true })
   const [action, setAction] = useState<'cancel' | 'receive' | null>(null)
   const [busy, setBusy] = useState(false)
   const submitting = useRef(false)

@@ -4,6 +4,7 @@ import { getAuthErrorMessage } from '@/services/authService'
 import { issueOperationKey } from '@/services/goodsIssueService'
 import type { AdjustmentProposal, AdjustmentResolution } from '@/types/stockAdjustment'
 import { money, panel } from './format'
+import { useBackgroundRefresh } from '@/hooks/useBackgroundRefresh'
 
 const states: Record<string, string> = { PENDING_MANAGER: 'Kho đang kiểm tra', PENDING_CUSTOMER: 'Chờ bạn phản hồi', CUSTOMER_ACCEPTED: 'Bạn đã đồng ý — chờ quản lý kho duyệt', ORDER_CANCELLED: 'Đơn đã hủy — chờ kho xử lý tồn', CUSTOMER_DECLINED: 'Đơn đã hủy — kho tiếp tục xử lý tồn', REJECTED_HELD: 'Kho cần kiểm tra lại — đơn chưa được tiếp tục', REPLACED: 'Đã có hồ sơ kiểm tra thay thế', RESOLVED: 'Kho đã xử lý', CLEARED: 'Kho đã xác minh xong' }
 const proposalStates: Record<string, string> = { SENT: 'Chờ phản hồi', ACCEPTED: 'Bạn đã đồng ý', DECLINED: 'Bạn đã từ chối', WITHDRAWN: 'Đã rút', FINALIZED: 'Đã có hiệu lực' }
@@ -20,6 +21,7 @@ export default function OrderAdjustmentProposals({ orderId, onChanged }: { order
     catch (e) { if (!signal?.aborted) setError(getAuthErrorMessage(e, 'Không tải được thông tin kiểm tra lô của đơn.')) }
     finally { if (!signal?.aborted) setLoading(false) }
   }, [orderId])
+  useBackgroundRefresh(signal => load(signal), !loading && !busy && !pending, load)
   useEffect(() => { const c = new AbortController(); const timer = setTimeout(() => void load(c.signal), 0); return () => { clearTimeout(timer); c.abort() } }, [load])
   useEffect(() => { const focus = () => { if (!sending.current) void load() }; window.addEventListener('focus', focus); return () => window.removeEventListener('focus', focus) }, [load])
   async function respond() {

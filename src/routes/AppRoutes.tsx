@@ -167,7 +167,7 @@ export default function AppRoutes() {
             />
             <Route
               path={ROUTES.WAREHOUSE_CAPACITY}
-              element={<WarehouseManagerDashboardPage view="capacity" />}
+              element={<AdminCapacityPage />}
             />
             <Route
               path={ROUTES.WAREHOUSE_QUALITY}
