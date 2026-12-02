@@ -283,6 +283,7 @@ export default function SupplyContractsPage({ mode }: SupplyContractsPageProps) 
   const detailPanelOpen = detailLoading || Boolean(selected) || detailClosing;
   const canEditContract = mode === "warehouse" && selected
     && selected.status !== "APPROVED"
+    && selected.status !== "CANCELLATION_REJECTED"
     && selected.status !== "CANCELLATION_REQUESTED"
     && selected.status !== "PENDING_ADMIN_CANCELLATION"
     && selected.status !== "CANCELLED";
