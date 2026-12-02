@@ -88,6 +88,9 @@ export interface SupplyContractBatchOption {
   deliveryQuantityKg: number;
   usedQuantityKg: number;
   remainingQuantityKg: number;
+  deliveredQuantityKg: number;
+  pendingQuantityKg: number;
+  outstandingQuantityKg: number;
   deliveryPeriod: DeliveryPeriod;
   unitPriceVndPerKg: number;
   startDate: string;
