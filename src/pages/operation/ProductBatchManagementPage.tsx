@@ -19,6 +19,7 @@ import type {
 } from '@/types/batch'
 import { useAuth } from '@/hooks/useAuth'
 import { ROLES } from '@/constants/roles'
+import { useBackgroundRefresh } from '@/hooks/useBackgroundRefresh'
 
 const batchCount = async (status: string, signal: AbortSignal) => (await getProductBatches({ page: 1, pageSize: 1, sortBy: 'createdAtDesc', status: status || undefined }, signal)).totalCount
 const pageSize = 10
@@ -53,6 +54,10 @@ export default function ProductBatchManagementPage() {
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   const [optionsReloadKey, setOptionsReloadKey] = useState(0)
+  useBackgroundRefresh(async signal => {
+    const data = await getProductBatches(filters, signal)
+    if (!signal.aborted) { setItems(data.items); setTotalCount(data.totalCount) }
+  }, !loading, filters)
 
   useEffect(() => {
     const controller = new AbortController()

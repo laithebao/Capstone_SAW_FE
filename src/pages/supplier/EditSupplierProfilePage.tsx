@@ -48,10 +48,10 @@ export const EditSupplierProfilePage: React.FC = () => {
 
   // System Metadata Info
   const [metaInfo, setMetaInfo] = useState({
-    code: 'NCC-2023-089',
-    createdAt: '12/08/2023 14:30',
-    updatedAt: '15/09/2023 09:15',
-    createdBy: 'Nguyễn Văn A',
+    code: '—',
+    createdAt: '—',
+    updatedAt: '—',
+    createdBy: '—',
   });
 
   const {
@@ -259,8 +259,7 @@ export const EditSupplierProfilePage: React.FC = () => {
       };
 
       await supplierService.updateProfile(payload);
-      alert('Cập nhật thông tin thành công!');
-      navigate('/supplier/profile');
+      navigate('/supplier/profile', { state: { successMessage: 'Đã cập nhật hồ sơ nhà cung cấp thành công.' } });
     } catch (err) {
       const labels: Record<string, string> = { ...supplierFieldLabels };
       values.growingAreas.forEach((_, index) => {

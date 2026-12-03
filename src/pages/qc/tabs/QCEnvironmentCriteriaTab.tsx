@@ -77,7 +77,7 @@ export default function QCEnvironmentCriteriaTab({
           Phiên bản tiêu chuẩn này không có tiêu chí môi trường (ENVIRONMENT).
         </p>
         <p className="mt-1 text-xs text-slate-400">
-          Kiểm tra lại bộ tiêu chuẩn được chọn ở UC12/UC13.
+          Kiểm tra lại bộ tiêu chuẩn và phiên bản đã chọn.
         </p>
       </div>
     )

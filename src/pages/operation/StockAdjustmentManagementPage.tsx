@@ -1,5 +1,6 @@
 import { AnimatedNumber } from '@/components/common/AnimatedNumber'
 import { useEffect, useState } from 'react'
+import { useBackgroundRefresh } from '@/hooks/useBackgroundRefresh'
 import { Link } from 'react-router'
 import { Plus, ClipboardCheck } from 'lucide-react'
 import { ROUTES } from '@/constants/routes'
@@ -23,6 +24,10 @@ export default function StockAdjustmentManagementPage({ manager = false }: { man
   const [data, setData] = useState<PagedResponse<AdjustmentSummary> | null>(null)
   const [locations, setLocations] = useState<{ id: number; code: string }[]>([])
   const [loading, setLoading] = useState(true), [error, setError] = useState(''), [reload, setReload] = useState(0)
+  useBackgroundRefresh(async signal => {
+    const rows = await (manager ? getAdjustmentReviews(query, signal) : getAdjustments(query, signal))
+    if (!signal.aborted) setData(rows)
+  }, !loading, query)
   useEffect(() => {
     const c = new AbortController()
     const timer = window.setTimeout(async () => {

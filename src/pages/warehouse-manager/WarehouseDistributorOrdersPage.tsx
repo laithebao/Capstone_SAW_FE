@@ -3,6 +3,7 @@ import './warehouse-dashboard.css'
 import { ChevronRight, MapPin, Phone, MessageSquare, X, Check, PackageCheck, AlertTriangle } from 'lucide-react'
 import FormNotification from '@/components/common/FormNotification'
 import { AnimatedNumber } from '@/components/common/AnimatedNumber';
+import { useBackgroundRefresh } from '@/hooks/useBackgroundRefresh';
 import { formatVietnamDate } from '@/utils/vietnamTime'
 import { Link } from 'react-router';
 import { ROUTES } from '@/constants/routes';
@@ -36,6 +37,8 @@ export default function WarehouseDistributorOrdersPage() {
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [history, setHistory] = useState<WarehouseDistributorOrderSummary[]>([]);
+  const [historyPage, setHistoryPage] = useState(1);
+  const [historyCount, setHistoryCount] = useState(0);
   const [detailLoading, setDetailLoading] = useState(false);
   const [activeId, setActiveId] = useState<number | null>(null);
   const requestRef = useRef(0);
@@ -51,35 +54,37 @@ export default function WarehouseDistributorOrdersPage() {
     const trigger = dialogTrigger.current;
     return () => { if (trigger?.isConnected) trigger.focus(); };
   }, [dialog]);
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
+  const loadVersion = useRef(0);
+  const load = useCallback(async (background = false, signal?: AbortSignal) => {
+    const version = ++loadVersion.current;
+    if (!background) { setLoading(true); setError(""); }
     try {
-      const data = await getWarehouseDistributorOrders("PENDING", page);
+      const [data, historyData] = await Promise.all([
+        getWarehouseDistributorOrders("PENDING", page, 20, signal),
+        getWarehouseDistributorOrders("HISTORY", historyPage, 20, signal),
+      ]);
+      if (signal?.aborted || version !== loadVersion.current) return;
       setOrders(data.items);
       setTotalCount(data.totalCount);
-      const [approved, rejected, reserved, partial, picked, cancelled] = await Promise.all([
-        getWarehouseDistributorOrders("APPROVED", 1, 20),
-        getWarehouseDistributorOrders("REJECTED", 1, 20),
-        getWarehouseDistributorOrders("RESERVED", 1, 20),
-        getWarehouseDistributorOrders("PARTIALLY_PICKED", 1, 20),
-        getWarehouseDistributorOrders("PICKED", 1, 20),
-        getWarehouseDistributorOrders("CANCELLED", 1, 20),
-      ]);
-      setHistory(
-        [...approved.items, ...rejected.items, ...reserved.items, ...partial.items, ...picked.items, ...cancelled.items].sort(
-          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-        ),
-      );
+      setHistory(historyData.items);
+      setHistoryCount(historyData.totalCount);
     } catch {
-      setError("Không thể tải danh sách đơn hàng.");
+      if (!background && !signal?.aborted && version === loadVersion.current) setError("Không thể tải danh sách đơn hàng.");
     } finally {
-      setLoading(false);
+      if (version === loadVersion.current) setLoading(false);
     }
-  }, [page]);
+  }, [page, historyPage]);
+  useBackgroundRefresh(async signal => {
+    await load(true, signal);
+    if (!activeId || signal.aborted) return;
+    const request = ++requestRef.current;
+    const detail = await getWarehouseDistributorOrder(activeId, signal);
+    if (!signal.aborted && request === requestRef.current) setSelected(detail);
+  }, !loading && !busy && !dialog && !detailLoading, `${page}:${historyPage}:${activeId ?? ''}`);
   useEffect(() => {
-    const timer = window.setTimeout(() => void load(), 0);
-    return () => window.clearTimeout(timer);
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => void load(false, controller.signal), 0);
+    return () => { controller.abort(); window.clearTimeout(timer); };
   }, [load]);
   const open = async (id: number) => {
     const requestId = ++requestRef.current;
@@ -155,7 +160,7 @@ export default function WarehouseDistributorOrdersPage() {
       setToast({ message: (e as { response?: { data?: { message?: string } } }).response?.data?.message ?? "Chưa thể giữ đủ hàng cho đơn. Đơn vẫn chờ phân bổ.", tone: "error" });
     } finally { sending.current = false; setBusy(false); }
   };
-  const statusNames: Record<string, string> = { PENDING: 'Chờ duyệt', APPROVED: 'Đã duyệt · chờ phân bổ', RESERVED: 'Đã giữ hàng', PARTIALLY_PICKED: 'Đang soạn một phần', PICKED: 'Đã soạn đủ', REJECTED: 'Đã từ chối', CANCELLED: 'Đã hủy' };
+  const statusNames: Record<string, string> = { PENDING: 'Chờ duyệt', APPROVED: 'Đã duyệt · chờ phân bổ', RESERVED: 'Đã giữ hàng', PARTIALLY_PICKED: 'Đang soạn một phần', PICKED: 'Đã soạn đủ', PREPARED: 'Đã chuẩn bị hàng', PARTIALLY_ISSUED: 'Đã xuất một phần', ISSUED: 'Đã xuất kho', DISPATCHED: 'Đang giao hàng', DELIVERED: 'Đã giao hàng', PARTIALLY_REFUSED: 'Từ chối nhận một phần', DELIVERY_REFUSED: 'Đã từ chối nhận hàng', RETURNED: 'Đã trả hàng', REJECTED: 'Đã từ chối', CANCELLED: 'Đã hủy' };
   const visible = tab === 'pending' ? orders : history;
   const date = (value?: string) => value ? formatVietnamDate(value) : 'Chưa ghi nhận';
   return <div className="saw-order-review">
@@ -164,7 +169,7 @@ export default function WarehouseDistributorOrdersPage() {
     {error && <div role="alert" className="order-error">{error} <button type="button" onClick={() => void load()}>Thử lại</button></div>}
     <div className="order-layout"><section className="order-list-panel"><div className="order-list-heading"><h2>Danh sách đơn hàng</h2></div><div className="order-tabs" role="tablist" aria-label="Nhóm đơn hàng"><button role="tab" aria-selected={tab === 'pending'} onClick={() => setTab('pending')}>Chờ duyệt <span><AnimatedNumber value={totalCount} /></span></button><button role="tab" aria-selected={tab === 'history'} onClick={() => setTab('history')}>Lịch sử xử lý</button></div>
       {loading && !visible.length ? <p className="order-empty">Đang tải...</p> : !visible.length ? <p className="order-empty">{tab === 'pending' ? 'Không có đơn chờ duyệt.' : 'Chưa có lịch sử xử lý.'}</p> : <div className="order-list">{visible.map(o => <button type="button" key={`${o.id}-${o.status}`} className={`order-row${activeId === o.id ? ' is-selected' : ''}`} aria-pressed={activeId === o.id} onClick={() => void open(o.id)}><span className="order-row-main"><strong>{o.orderCode}</strong><span>{o.distributorName || 'Chưa ghi nhận'}</span><small>Ngày tạo: {date(o.createdAt)} · {statusNames[o.status] ?? o.status}</small></span><span className="order-row-trailing"><span className="order-row-value">{money.format(o.totalAmount)}</span><span className="order-review-action">{activeId === o.id ? 'Đang xem' : 'Xem xét'} {activeId === o.id ? <Check aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}</span></span></button>)}</div>}
-      <div className="order-pagination">{tab === 'pending' ? <><span><AnimatedNumber value={totalCount} /> đơn</span><div><button type="button" disabled={page === 1 || loading} onClick={() => setPage(v => v-1)}>Trước</button><b>{page}</b><button type="button" disabled={page*20 >= totalCount || loading} onClick={() => setPage(v => v+1)}>Sau</button></div></> : <span>Đã tải {history.length} đơn lịch sử</span>}</div>
+      <div className="order-pagination"><span><AnimatedNumber value={tab === 'pending' ? totalCount : historyCount} /> {tab === 'pending' ? 'đơn' : 'đơn lịch sử'}</span><div><button type="button" disabled={(tab === 'pending' ? page : historyPage) === 1 || loading} onClick={() => tab === 'pending' ? setPage(v => v-1) : setHistoryPage(v => v-1)}>Trước</button><b>{tab === 'pending' ? page : historyPage}</b><button type="button" disabled={(tab === 'pending' ? page*20 >= totalCount : historyPage*20 >= historyCount) || loading} onClick={() => tab === 'pending' ? setPage(v => v+1) : setHistoryPage(v => v+1)}>Sau</button></div></div>
     </section><section className="order-detail-panel" aria-label="Chi tiết đơn hàng">{detailLoading ? <p className="order-empty">Đang tải chi tiết đơn...</p> : !selected ? <div className="order-detail-empty"><PackageCheck /><h2>Chọn đơn hàng để xem chi tiết</h2><p>Thông tin đơn và đối chiếu tồn kho sẽ hiển thị tại đây.</p></div> : <div key={selected.id} className="order-detail-content">
       <div className="order-detail-heading"><div><small>Chi tiết đơn hàng</small><h2>{selected.orderCode}</h2></div><div><span className="order-status">{statusNames[selected.status] ?? selected.status}</span><button type="button" aria-label="Đóng chi tiết đơn" onClick={() => { requestRef.current++; setSelected(null); setActiveId(null) }}><X /></button></div></div>
       <h3 className="order-info-title">Thông tin giao hàng</h3>
