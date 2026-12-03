@@ -33,6 +33,12 @@ export function getVietnamDateInput(date: Date = new Date()): string {
   return getVietnamDateTimeLocal(date).slice(0, 10)
 }
 
+export function getVietnamTomorrowInput(date: Date = new Date()): string {
+  const day = new Date(getVietnamDateInput(date) + 'T00:00:00Z')
+  day.setUTCDate(day.getUTCDate() + 1)
+  return day.toISOString().slice(0, 10)
+}
+
 export function getVietnamWeekday(date: Date): number {
   return new Date(`${getVietnamDateInput(date)}T00:00:00Z`).getUTCDay()
 }

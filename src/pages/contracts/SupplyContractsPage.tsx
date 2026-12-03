@@ -9,6 +9,7 @@ import { AnimatedNumber } from '@/components/common/AnimatedNumber';
 import { getVietnamDateInput } from '@/utils/vietnamTime'
 import { parseApiTimestamp } from '@/utils/vietnamTime'
 import SearchableSelect from '@/components/common/SearchableSelect'
+import { useBackgroundRefresh } from '@/hooks/useBackgroundRefresh'
 import CurrencyInput from '@/components/common/CurrencyInput'
 import ContractPreview from '@/components/common/ContractPreview'
 import ContractDocument from '@/components/common/ContractDocument'
@@ -390,6 +391,11 @@ export default function SupplyContractsPage({ mode }: SupplyContractsPageProps) 
     },
     [page, search, status, sortOption],
   );
+  useBackgroundRefresh(async signal => {
+    const [sortBy, sortDirection] = sortOption.split('-') as [ContractSortField, 'asc' | 'desc'];
+    const result = await getSupplyContracts(search, status, page, sortBy, sortDirection, signal);
+    if (!signal.aborted) { setItems(result.items); setTotalCount(result.totalCount); }
+  }, hasLoaded && !loading && !showCreate && !selected && !actionBusy, load);
 
   useEffect(() => {
     if (mode === "admin" || mode === "supplier") return;

@@ -50,7 +50,13 @@ const validateBatch = (data: z.output<typeof batchSchema>, ctx: z.RefinementCtx)
 export const declareBatchSchema = batchSchema.extend({
   supplyContractId: z.number().int().positive('Vui lòng chọn hợp đồng đã được duyệt'),
   expectedDeliveryDate: z.iso.date('Vui lòng chọn ngày giao hàng dự kiến'),
-}).superRefine(validateBatch);
+}).superRefine((data, ctx) => {
+  validateBatch(data, ctx);
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  if (data.expectedDeliveryDate <= today) ctx.addIssue({ code: 'custom', path: ['expectedDeliveryDate'], message: 'Ngày giao hàng dự kiến phải ở tương lai theo giờ Việt Nam' });
+  if (data.expiryDate && data.expiryDate <= today) ctx.addIssue({ code: 'custom', path: ['expiryDate'], message: 'Ngày hết hạn dự kiến phải ở tương lai theo giờ Việt Nam' });
+  if (data.expiryDate && data.expiryDate < data.expectedDeliveryDate) ctx.addIssue({ code: 'custom', path: ['expiryDate'], message: 'Ngày hết hạn không được trước ngày giao hàng dự kiến' });
+});
 export const updateBatchSchema = batchSchema.superRefine(validateBatch);
 export type DeclareBatchFormInput = z.input<typeof declareBatchSchema>;
 export type DeclareBatchFormValues = z.output<typeof declareBatchSchema>;
