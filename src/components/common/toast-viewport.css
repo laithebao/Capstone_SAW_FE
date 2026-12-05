@@ -1,0 +1,2 @@
+#saw-toast-root{position:fixed;top:calc(80px + env(safe-area-inset-top));right:16px;z-index:100;display:flex;flex-direction:column;gap:12px;width:min(26rem,calc(100vw - 32px));max-height:calc(100dvh - 100px);overflow-y:auto;pointer-events:none}
+#saw-toast-root>*{flex-shrink:0}

@@ -5,6 +5,7 @@ import type { ApiResponse } from '@/types/api'
 import type { NotificationItem } from '@/types/notification'
 import { watchNotificationUpdates } from '@/services/notificationEvents'
 import { isVisibleNotification, notificationMessage } from '@/services/notificationFormat'
+import ToastPortal from '@/components/common/ToastPortal'
 export default function NotificationPopups({ onOpen }: { onOpen: (item: NotificationItem) => void }) {
   const [queue, setQueue] = useState<NotificationItem[]>([]), seen = useRef(new Set<number>())
   // Per mounted tab/account. Survives StrictMode's effect replay without taking a
@@ -39,10 +40,10 @@ export default function NotificationPopups({ onOpen }: { onOpen: (item: Notifica
     void apiClient.post('/notifications/popup/acknowledge', fresh.map(x => x.id)).catch(() => {})
   }, [visible])
   const dismiss = (id: number) => setQueue(items => items.filter(x => x.id !== id))
-  return <div aria-live="polite" className="fixed right-4 top-20 z-[100] flex w-[min(400px,calc(100vw-2rem))] flex-col gap-3">{visible.map(item => <Popup key={item.id} item={item} onClose={() => dismiss(item.id)} onOpen={() => { dismiss(item.id); onOpen(item) }} />)}</div>
+  return <ToastPortal><div aria-live="polite" className="contents">{visible.map(item => <Popup key={item.id} item={item} onClose={() => dismiss(item.id)} onOpen={() => { dismiss(item.id); onOpen(item) }} />)}</div></ToastPortal>
 }
 function Popup({ item, onClose, onOpen }: { item: NotificationItem; onClose: () => void; onOpen: () => void }) {
   const closeRef = useRef(onClose); closeRef.current = onClose
   useEffect(() => { const timer = setTimeout(() => closeRef.current(), 7000); return () => clearTimeout(timer) }, [])
-  return <section className="relative rounded-xl border border-emerald-200 bg-white p-4 pr-10 shadow-lg"><button type="button" aria-label="Đóng thông báo" onClick={onClose} className="absolute right-3 top-2 text-xl text-slate-500">×</button><button type="button" onClick={onOpen} className="w-full text-left"><h3 className="text-sm font-bold text-slate-900">{item.title}</h3><p className="mt-1 text-sm text-slate-600">{notificationMessage(item)}</p><time className="mt-2 block text-xs text-slate-400">{formatVietnamDateTime(/Z$|[+-]\d\d:\d\d$/.test(item.createdAt) ? item.createdAt : item.createdAt + 'Z', { timeZone: 'Asia/Ho_Chi_Minh' })}</time></button></section>
+  return <section className="pointer-events-auto relative shrink-0 rounded-xl border border-emerald-200 bg-white p-4 pr-10 shadow-lg"><button type="button" aria-label="Đóng thông báo" onClick={onClose} className="absolute right-3 top-2 text-xl text-slate-500">×</button><button type="button" onClick={onOpen} className="w-full text-left"><h3 className="text-sm font-bold text-slate-900">{item.title}</h3><p className="mt-1 text-sm text-slate-600">{notificationMessage(item)}</p><time className="mt-2 block text-xs text-slate-400">{formatVietnamDateTime(/Z$|[+-]\d\d:\d\d$/.test(item.createdAt) ? item.createdAt : item.createdAt + 'Z', { timeZone: 'Asia/Ho_Chi_Minh' })}</time></button></section>
 }
