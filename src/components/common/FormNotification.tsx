@@ -1,6 +1,6 @@
 import './form-notification-warehouse.css'
 import { useEffect, useRef } from 'react'
-import { createPortal } from 'react-dom'
+import ToastPortal from './ToastPortal'
 import { AlertCircle, CheckCircle2, X } from 'lucide-react'
 
 interface Props {
@@ -21,8 +21,8 @@ export default function FormNotification({ message, tone = 'error', onDismiss, o
   }, [warehouse, message, tone])
   if (!message) return null
   const Icon = tone === 'error' ? AlertCircle : CheckCircle2
-  return createPortal(
-    <div className="pointer-events-none fixed inset-x-4 bottom-5 z-[100] sm:inset-x-auto sm:right-6 sm:w-[26rem]" data-form-notification data-warehouse-toast={warehouse || undefined}>
+  return <ToastPortal>
+    <div className="pointer-events-none w-full" data-form-notification data-warehouse-toast={warehouse || undefined}>
       <div role={tone === 'error' ? 'alert' : 'status'} aria-atomic="true"
         className={`pointer-events-auto max-h-[70vh] overflow-y-auto rounded-2xl border bg-white p-4 shadow-xl ${tone === 'error' ? 'border-rose-300 text-rose-800' : 'border-emerald-300 text-emerald-800'}`}>
         <div className="flex items-start gap-3">
@@ -34,6 +34,6 @@ export default function FormNotification({ message, tone = 'error', onDismiss, o
           <button type="button" aria-label="Đóng thông báo" onClick={onDismiss} className="grid size-9 shrink-0 place-items-center rounded-lg hover:bg-slate-100"><X className="size-4" /></button>
         </div>
       </div>
-    </div>, document.body,
-  )
+    </div>
+  </ToastPortal>
 }
