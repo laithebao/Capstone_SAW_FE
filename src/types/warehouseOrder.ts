@@ -37,6 +37,12 @@ export interface WarehouseDistributorOrderDetail {
   orderNote?: string;
   stockAvailable: boolean;
   cancellationReason?: string | null;
+  distributorCode?: string | null;
+  receiverName?: string | null;
+  approvedAt?: string | null;
+  receivedAt?: string | null;
+  rejectionReason?: string | null;
+  history?: { oldStatus: string | null; newStatus: string; changedAt: string; reason: string | null; actorName: string | null }[];
   adjustments?: { id: number; code: string; state: string }[];
   lines: WarehouseDistributorOrderLine[];
 }

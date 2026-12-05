@@ -45,7 +45,6 @@ export const roleDashboardConfigs: Record<
     primaryActionRoute: ROUTES.WAREHOUSE_INVENTORY,
     menu: [
       { ...commonDashboard, route: ROUTES.WAREHOUSE_MANAGER },
-      { label: "Tồn kho", icon: "database", route: ROUTES.WAREHOUSE_INVENTORY },
       {
         label: "Sức chứa kho",
         icon: "dashboard",
@@ -71,6 +70,7 @@ export const roleDashboardConfigs: Record<
         icon: "clipboard",
         route: ROUTES.WAREHOUSE_ORDERS,
       },
+      { label: "Quản lý đơn hàng", icon: "clipboard", route: ROUTES.WAREHOUSE_ORDER_MANAGEMENT },
       { label: "Duyệt điều chỉnh tồn", icon: "clipboard", route: ROUTES.WAREHOUSE_STOCK_ADJUSTMENTS },
       {
         label: "Hợp đồng nhà cung cấp",

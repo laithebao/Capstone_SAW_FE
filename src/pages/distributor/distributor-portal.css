@@ -292,7 +292,7 @@
 .dist-cart-item:last-child{border-bottom:0}
 .dist-cart-item-image{position:relative;width:90px;height:76px;overflow:hidden;border-radius:9px;background:#edf5ef}
 .dist-cart-item-image img{width:100%;height:100%;object-fit:cover}
-.dist-cart-item-image span{position:absolute;right:4px;bottom:4px;padding:2px 5px;border-radius:4px;background:#14231ebd;color:#fff;font-size:8px}
+.dist-cart-item-image .dist-image-disclaimer{position:absolute;right:4px;bottom:4px;padding:2px 5px;border-radius:4px;background:#14231ebd;color:#fff;font-size:8px}
 .dist-cart-item-info{display:grid;min-width:0;gap:5px}
 .dist-cart-item-title{overflow-wrap:anywhere;color:#21332b;font-size:14px;font-weight:700;text-decoration:none}
 .dist-cart-item-info>span{color:#718176;font-size:11px}
@@ -317,7 +317,7 @@
 .dist-lot-overview{display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1fr);gap:18px}
 .dist-lot-product-photo{position:relative;min-height:290px;overflow:hidden;border-radius:11px;background:#eef5ef}
 .dist-lot-product-photo img{width:100%;height:100%;min-height:290px;object-fit:cover}
-.dist-lot-product-photo span{position:absolute;bottom:10px;left:10px;padding:5px 8px;border-radius:6px;background:#14231ebd;color:#fff;font-size:10px}
+.dist-lot-product-photo .dist-image-disclaimer{position:absolute;bottom:10px;left:10px;padding:5px 8px;border-radius:6px;background:#14231ebd;color:#fff;font-size:10px}
 .dist-lot-product-copy{min-width:0}
 .dist-lot-price-box{margin-top:14px;padding:14px;border:1px solid #f5d7c6;border-radius:10px;background:#fff7f0}
 .dist-lot-price-box span,.dist-lot-price-box small{display:block;color:#785c4f;font-size:11px}
@@ -429,7 +429,7 @@
 }
 .saw-distributor .dist-market-hero-art span{z-index:1}
 .saw-distributor .dist-market-hero-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 55%}
-.saw-distributor .dist-market-hero-art span,.saw-distributor .dist-market-image>span:first-of-type{position:absolute;right:7px;bottom:7px;padding:3px 6px;border-radius:5px;background:#14231ebd;color:#fff;font-size:9px}
+.saw-distributor .dist-market-hero-art span,.saw-distributor .dist-market-image>.dist-image-disclaimer{position:absolute;right:7px;bottom:7px;padding:3px 6px;border-radius:5px;background:#14231ebd;color:#fff;font-size:9px}
 .saw-distributor .dist-market-categories{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
 .saw-distributor .dist-market-categories::-webkit-scrollbar{display:none}
 .saw-distributor .dist-market-categories button{display:flex;flex:0 0 auto;align-items:center;gap:7px;min-height:36px;padding:7px 12px;border:1px solid #e0e8e2;border-radius:8px;background:#fff;color:#53665a;font-size:13px;font-weight:600}
@@ -453,7 +453,7 @@
 .saw-distributor .dist-market-image{position:relative;height:150px;flex:0 0 150px;overflow:hidden;background:#edf5ef}
 .saw-distributor .dist-market-image img{display:block;width:100%;height:100%;object-fit:cover;transition:transform 300ms ease}
 .saw-distributor .dist-market-card:hover .dist-market-image img{transform:scale(1.025)}
-.saw-distributor .dist-market-image .dist-grade-badge{position:absolute;top:9px;left:9px;padding:5px 8px;border-radius:6px;background:#e7f5eaf2;color:#126b42;font-size:11px;font-weight:650}
+.saw-distributor .dist-market-image .dist-grade-badge{position:absolute;top:9px;left:9px;right:auto;bottom:auto;padding:5px 8px;border-radius:6px;background:#e7f5eaf2;color:#126b42;font-size:11px;font-weight:650}
 .saw-distributor .dist-market-card-body{display:flex;min-width:0;flex:1;flex-direction:column;gap:10px;padding:13px}
 .saw-distributor .dist-market-top{min-height:auto;color:#718176;font-size:11px;font-weight:600}
 .saw-distributor .dist-market-name{min-height:0;justify-content:flex-start}

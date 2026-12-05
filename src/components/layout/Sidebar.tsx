@@ -18,8 +18,8 @@ export default function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose:
     : user ? roleDashboardConfigs[user.role].menu : []
   const warehouseGroups = [
     { label: 'Tổng quan', items: ['Bảng điều khiển'] },
-    { label: 'Quản lý kho', items: ['Tồn kho', 'Sức chứa kho', 'Phân bố chất lượng', 'Quản lý lô hàng', 'Duyệt điều chỉnh tồn', 'Giám sát nhiệt ẩm kho'] },
-    { label: 'Đơn hàng & bán hàng', items: ['Công bố lô bán', 'Phê duyệt đơn'] },
+    { label: 'Quản lý kho', items: ['Sức chứa kho', 'Phân bố chất lượng', 'Quản lý lô hàng', 'Duyệt điều chỉnh tồn', 'Giám sát nhiệt ẩm kho'] },
+    { label: 'Đơn hàng & bán hàng', items: ['Công bố lô bán', 'Phê duyệt đơn', 'Quản lý đơn hàng'] },
     { label: 'Nhà cung cấp', items: ['Hợp đồng nhà cung cấp'] },
   ]
   const operationGroups = [

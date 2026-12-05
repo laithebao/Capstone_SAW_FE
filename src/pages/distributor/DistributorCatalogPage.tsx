@@ -12,6 +12,7 @@ import { date, money, weight } from '@/features/distributor-orders/format'
 import { useDistributorResource } from '@/features/distributor-orders/useDistributorResource'
 import type { DistributorOutletContext } from '@/layouts/DistributorLayout'
 import produceImage from '@/assets/images/home-produce.png'
+import LotImage from '@/features/distributor-orders/LotImage'
 
 export default function DistributorCatalogPage() {
   const location = useLocation()
@@ -84,7 +85,7 @@ export default function DistributorCatalogPage() {
           const checked = selected.some(item => item.batchId === lot.batchId)
           const perKgPrice = lot.weightKg > 0 ? lot.wholeLotPrice / lot.weightKg : null
           return <article key={lot.batchId} className={'dist-market-card' + (checked ? ' is-selected' : '')}>
-            <div className="dist-market-image"><img src={produceImage} alt="" loading="lazy" /><span>Ảnh minh họa</span><span className="dist-grade-badge">Hạng {lot.qualityGrade ?? 'Chưa phân hạng'}</span></div>
+            <div className="dist-market-image"><LotImage imageUrl={lot.imageUrl} name={lot.productName} lazy /><span className="dist-grade-badge">Hạng {lot.qualityGrade ?? 'Chưa phân hạng'}</span></div>
             <div className="dist-market-card-body">
               <div className="dist-market-top"><span>{lot.batchCode}</span></div>
               <div className="dist-market-name"><h3>{lot.productName}</h3></div>

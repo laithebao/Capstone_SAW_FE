@@ -25,6 +25,7 @@ export interface CatalogLot {
   expiryDate: string | null
   weightKg: number
   wholeLotPrice: number
+  imageUrl?: string | null
 }
 export interface DistributorLotDetail extends Omit<CatalogLot, 'wholeLotPrice'> {
   wholeLotPrice: number | null
