@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
+import { MapPin } from 'lucide-react'
 import { Link, useLocation, useNavigate, useOutletContext } from 'react-router'
 import { ROUTES } from '@/constants/routes'
 import { createDistributorOrder } from '@/services/orderService'
@@ -7,6 +8,7 @@ import type { CatalogLot } from '@/types/order'
 import { DistributorHeader } from '@/features/distributor-orders/shared'
 import type { DistributorOutletContext } from '@/layouts/DistributorLayout'
 import { field, money, panel, primary, vietnamToday, weight } from '@/features/distributor-orders/format'
+const DeliveryAddressMap = lazy(() => import('@/components/common/DeliveryAddressMap'))
 
 export default function CreateDistributorOrderPage() {
   const location = useLocation()
@@ -19,6 +21,7 @@ export default function CreateDistributorOrderPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [address, setAddress] = useState('')
+  const [mapOpen, setMapOpen] = useState(false)
   const [phone, setPhone] = useState('')
   const [deliveryDate, setDeliveryDate] = useState('')
   const [note, setNote] = useState('')
@@ -42,7 +45,7 @@ export default function CreateDistributorOrderPage() {
     {!lots.length ? <div className={panel}>Bạn chưa chọn lô hàng. <Link className="text-emerald-700 underline" to={ROUTES.DISTRIBUTOR_CATALOG}>Chọn lô đang bán</Link></div> : <form onSubmit={e => void submit(e)} className="dist-order-form grid gap-5 lg:grid-cols-2">
       <section className={panel}><h2 className="font-bold">Các lô đặt mua ({lots.length})</h2><div className="mt-4 divide-y">{lots.map(l => <div key={l.batchId} className="flex justify-between gap-4 py-3"><div><Link className="font-semibold text-emerald-700 underline" to={ROUTES.DISTRIBUTOR_LOT_DETAIL.replace(':id', String(l.batchId))} state={{ selectedLots: lots }}>{l.productName}</Link><p className="text-xs text-slate-500">{l.batchCode} · 1 lô · {weight(l.weightKg)} kg</p></div><b className="whitespace-nowrap text-sm">{money(l.wholeLotPrice)}</b></div>)}</div><div className="dist-checkout-summary"><div><span>Số lô</span><b>{lots.length}</b></div><div><span>Tổng khối lượng</span><b>{weight(lots.reduce((sum, lot) => sum + lot.weightKg, 0))} kg</b></div><div className="dist-checkout-grand-total"><span>Tổng giá trị đơn</span><b>{money(lots.reduce((sum, lot) => sum + lot.wholeLotPrice, 0))}</b></div></div><p className="mt-4 text-sm text-slate-500">Mỗi lô được mua nguyên. Thanh toán thực hiện bên ngoài hệ thống. Đơn chờ duyệt chưa giữ hàng.</p><Link to={ROUTES.DISTRIBUTOR_CATALOG} className="mt-4 inline-block text-sm text-emerald-700 underline">Chọn lại lô</Link></section>
       <section className={`${panel} space-y-4`}><h2 className="font-bold">Thông tin giao hàng</h2>
-        <label className="block text-sm">Địa chỉ nhận hàng <span className="text-rose-600">*</span><textarea className={`${field} mt-1`} required maxLength={500} rows={3} value={address} disabled={busy} onChange={e => setAddress(e.target.value)} /></label>
+        <div className="space-y-2"><div className="flex flex-wrap items-center justify-between gap-2"><label htmlFor="delivery-address" className="text-sm">Địa chỉ nhận hàng <span className="text-rose-600">*</span></label><button type="button" disabled={busy} onClick={() => setMapOpen(true)} className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-100"><MapPin size={16} /> Chọn trên bản đồ</button></div><textarea id="delivery-address" aria-label="Địa chỉ nhận hàng" className={field} required maxLength={500} rows={3} value={address} disabled={busy} onChange={e => setAddress(e.target.value)} /><p className="text-xs text-slate-500">Chọn vị trí trên bản đồ để lấy địa chỉ gợi ý, sau đó bổ sung số nhà hoặc chỉ dẫn giao hàng.</p></div>
         <label className="block text-sm">Số điện thoại <span className="text-rose-600">*</span><input className={`${field} mt-1`} type="tel" inputMode="numeric" required minLength={10} maxLength={30} pattern="[0-9]{10,30}" title="Nhập từ 10 đến 30 chữ số, không chứa chữ hoặc ký tự khác" value={phone} disabled={busy} onChange={e => setPhone(e.target.value.replace(/[^0-9]/g, ''))} /><span className="mt-1 block text-xs text-slate-500">Ít nhất 10 chữ số.</span></label>
         <label className="block text-sm">Ngày mong muốn nhận hàng <span className="text-slate-500">(không bắt buộc)</span><input className={`${field} mt-1`} type="date" min={vietnamToday()} value={deliveryDate} disabled={busy} onChange={e => setDeliveryDate(e.target.value)} /><span className="mt-1 block text-xs text-slate-500">Đây là đề nghị của bạn. Lịch giao thực tế sẽ được thống nhất sau khi kho duyệt đơn.</span></label>
         <label className="block text-sm">Ghi chú<textarea className={`${field} mt-1`} maxLength={1000} rows={3} value={note} disabled={busy} onChange={e => setNote(e.target.value)} /></label>
@@ -50,5 +53,6 @@ export default function CreateDistributorOrderPage() {
         <button className={`${primary} w-full`} disabled={busy}>{busy ? 'Đang gửi đơn...' : 'Gửi đơn chờ duyệt'}</button>
       </section>
     </form>}
+    {mapOpen && <Suspense fallback={<p role="status">Đang mở bản đồ...</p>}><DeliveryAddressMap address={address} onCancel={() => setMapOpen(false)} onChoose={value => { setAddress(value); setMapOpen(false) }} /></Suspense>}
   </div>
 }

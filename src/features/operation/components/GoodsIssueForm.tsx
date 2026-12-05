@@ -11,7 +11,7 @@ export function GoodsIssueStatus({ status }: { status: string }) {
 export default function GoodsIssueForm({ order, existing, disabled, onSave }: { order: GoodsIssueOrder; existing?: GoodsIssueDetail; disabled?: boolean; onSave: (draft: GoodsIssueDraft, key: string) => Promise<void> }) {
   const [today] = useState(() => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10))
   const [date, setDate] = useState(existing?.summary.issuedDate ?? today)
-  const [receiver, setReceiver] = useState(existing?.receiverName ?? '')
+  const receiver = order.receiverName || order.distributorName
   const [note, setNote] = useState(existing?.note ?? '')
   const lots = Array.from(new Set(order.allocations.map(a => a.orderDetailId))).map(id => {
     const rows = order.allocations.filter(a => a.orderDetailId === id)
@@ -42,7 +42,7 @@ export default function GoodsIssueForm({ order, existing, disabled, onSave }: { 
   return <form onSubmit={save} className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
     <div><h2 className="text-lg font-bold">{existing ? 'Chỉnh sửa phiếu nháp' : 'Thông tin phiếu xuất nháp'}</h2><p className="mt-1 text-sm text-slate-500">{order.orderCode} · {order.distributorName}. Lưu nháp chưa giảm tồn hoặc lượng giữ.</p></div>
     <fieldset disabled={busy || disabled} className="space-y-5">
-      <div className="grid gap-4 md:grid-cols-2"><label className="space-y-2 text-sm">Ngày xuất<input required type="date" aria-label="Ngày xuất" value={date} max={today} className={issueInput} onChange={e => setDate(e.target.value)} /></label><label className="space-y-2 text-sm">Người nhận (tùy chọn)<input aria-label="Người nhận" maxLength={200} className={issueInput} value={receiver} onChange={e => setReceiver(e.target.value)} /></label></div>
+      <div className="grid gap-4 md:grid-cols-2"><label className="space-y-2 text-sm">Ngày xuất<input required type="date" aria-label="Ngày xuất" value={date} max={today} className={issueInput} onChange={e => setDate(e.target.value)} /></label><label className="space-y-2 text-sm">Người nhận<input aria-label="Người nhận" readOnly className={`${issueInput} bg-slate-50 font-medium text-slate-700`} value={receiver} /><span className="block text-xs text-slate-500">Tự động lấy từ thông tin liên hệ của nhà phân phối trong đơn hàng.</span></label></div>
       <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">Chọn nguyên lô để xuất. Khối lượng lấy từ phần giữ hàng đã soạn đủ, không nhập hoặc chia nhỏ số kg.</p>
       {lots.map(lot => <section key={lot.id} className="space-y-3 rounded-lg border border-slate-200 p-4">
         <label className="flex items-center gap-3 font-semibold"><input type="checkbox" aria-label={`Xuất nguyên lô ${lot.rows[0].batchCode}`} disabled={!lot.canIssue && !selectedLots.includes(lot.id)} checked={selectedLots.includes(lot.id)} onChange={e => setSelectedLots(old => e.target.checked ? [...old, lot.id] : old.filter(id => id !== lot.id))} />{lot.rows[0].batchCode} · {pickingKg(lot.rows[0].approvedWeightKg)}</label>
