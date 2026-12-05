@@ -20,11 +20,12 @@ export async function getWarehouseDistributorOrders(
   page = 1,
   pageSize = 20,
   signal?: AbortSignal,
+  search?: string,
 ) {
   const response = await apiClient.get<
     ApiResponse<WarehouseDistributorOrderPage>
   >("/warehouse-manager/orders", {
-    params: { status, page, pageSize },
+    params: { status, page, pageSize, search },
     signal,
   });
   return response.data.data;

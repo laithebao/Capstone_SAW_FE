@@ -30,6 +30,8 @@ export const ROUTES = {
   WAREHOUSE_CAPACITY: "/warehouse-manager/capacity",
   WAREHOUSE_QUALITY: "/warehouse-manager/quality",
   WAREHOUSE_ORDERS: "/warehouse-manager/orders",
+  WAREHOUSE_ORDER_MANAGEMENT: "/warehouse-manager/order-management",
+  WAREHOUSE_ORDER_DETAIL: "/warehouse-manager/order-management/:id",
   WAREHOUSE_SALE_OFFERS: "/warehouse-manager/sale-offers",
   WAREHOUSE_STOCK_ADJUSTMENTS: "/warehouse-manager/stock-adjustments",
   WAREHOUSE_STOCK_ADJUSTMENT_DETAIL: "/warehouse-manager/stock-adjustments/:id",

@@ -1,7 +1,7 @@
 import { Link, useNavigate, useOutletContext } from 'react-router'
 import AppIcon from '@/components/common/AppIcon'
 import DistributorFade from '@/features/distributor-orders/DistributorFade'
-import produceImage from '@/assets/images/home-produce.png'
+import LotImage from '@/features/distributor-orders/LotImage'
 import { ROUTES } from '@/constants/routes'
 import type { DistributorOutletContext } from '@/layouts/DistributorLayout'
 import { money, panel, primary, weight } from '@/features/distributor-orders/format'
@@ -19,7 +19,7 @@ export default function DistributorCartPage() {
         <section className={panel + ' dist-cart-items'} aria-label="Lô hàng đã chọn">
           <div className="dist-cart-items-heading"><b>Các lô đã chọn</b><span>{selectedLots.length}/20 lô</span></div>
           {selectedLots.map(lot => <article className="dist-cart-item" key={lot.batchId}>
-            <div className="dist-cart-item-image"><img src={produceImage} alt="" /><span>Ảnh minh họa</span></div>
+            <div className="dist-cart-item-image"><LotImage imageUrl={lot.imageUrl} name={lot.productName} /></div>
             <div className="dist-cart-item-info"><Link to={ROUTES.DISTRIBUTOR_LOT_DETAIL.replace(':id', String(lot.batchId))} className="dist-cart-item-title">{lot.productName}</Link><span>{lot.batchCode} · {lot.supplierName}</span><span>Hạng {lot.qualityGrade ?? 'Chưa phân hạng'} · Mua nguyên lô</span></div>
             <div className="dist-cart-item-numbers"><b>{weight(lot.weightKg)} kg</b><strong>{money(lot.wholeLotPrice)}</strong></div>
             <div className="dist-cart-item-actions"><Link to={ROUTES.DISTRIBUTOR_LOT_DETAIL.replace(':id', String(lot.batchId))}>Chi tiết</Link><button type="button" aria-label={'Bỏ ' + lot.batchCode + ' khỏi giỏ'} onClick={() => setSelectedLots(current => current.filter(item => item.batchId !== lot.batchId))}>Bỏ khỏi giỏ</button></div>

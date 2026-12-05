@@ -62,6 +62,8 @@ import AdminCapacityPage from "@/pages/admin/AdminCapacityPage";
 import WarehouseDistributorOrdersPage from "@/pages/warehouse-manager/WarehouseDistributorOrdersPage";
 import WarehouseSaleOffersPage from "@/pages/warehouse-manager/WarehouseSaleOffersPage";
 import WarehouseStockAdjustmentDetailPage from "@/pages/warehouse-manager/WarehouseStockAdjustmentDetailPage";
+import WarehouseOrderManagementPage from '@/pages/warehouse-manager/WarehouseOrderManagementPage';
+import WarehouseOrderDetailPage from '@/pages/warehouse-manager/WarehouseOrderDetailPage';
 import ProtectedRoute from "@/routes/ProtectedRoute";
 import RoleRoute from "@/routes/RoleRoute";
 import EditSupplierProfilePage from "@/pages/supplier/EditSupplierProfilePage";
@@ -177,6 +179,8 @@ export default function AppRoutes() {
               path={ROUTES.WAREHOUSE_ORDERS}
               element={<WarehouseDistributorOrdersPage />}
             />
+            <Route path={ROUTES.WAREHOUSE_ORDER_MANAGEMENT} element={<WarehouseOrderManagementPage />} />
+            <Route path={ROUTES.WAREHOUSE_ORDER_DETAIL} element={<WarehouseOrderDetailPage />} />
             <Route
               path={ROUTES.WAREHOUSE_SALE_OFFERS}
               element={<WarehouseSaleOffersPage />}
