@@ -46,7 +46,8 @@ export interface SupplyContractSummary {
 export interface SupplyContractDetail extends SupplyContractSummary {
   procurement?: ProcurementTerms | null;
   confirmations?: ContractConfirmationInfo[];
-  receivedQuantityKg?: number; waivedQuantityKg?: number; supplyObligationComplete?: boolean;
+  receivedQuantityKg?: number; waivedQuantityKg?: number;
+  approvedDeliveryQuantityKg?: number | null; supplyObligationComplete?: boolean;
   documentContent?: string | null;
   documentHash?: string | null;
   documentSentAt?: string | null;
@@ -98,8 +99,10 @@ export interface SupplyContractOptions {
 }
 
 export interface SupplyContractBatchOption {
+  quantityTolerancePercent?: number;
   contractMode?: string;
   waivedQuantityKg?: number;
+  approvedDeliveryQuantityKg?: number | null;
   expectedDeliveryDate?: string | null;
   canDeclare?: boolean;
   declarationLockReason?: string | null;

@@ -950,11 +950,6 @@ export default function SupplyContractsPage({ mode }: SupplyContractsPageProps) 
                       <td className="px-4 py-4">
                         <div className="flex flex-col items-start gap-1.5">
                           <ContractStatusBadge status={item.status} mode={mode} />
-                          {(mode === "admin" || mode === "supplier") && item.isEffective && (
-                            <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">
-                              Đang có hiệu lực
-                            </span>
-                          )}
                         </div>
                       </td>
                       <td className="px-4 py-4">

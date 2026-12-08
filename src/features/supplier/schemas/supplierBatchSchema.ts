@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
-const optionalNumber = (schema = z.number()) => schema.nullable().optional().default(null);
+const optionalNumber = (schema = z.number({ error: 'Vui lòng nhập một số hợp lệ' })) => schema.nullable().optional().default(null);
 const optionalDate = z.union([z.iso.date(), z.literal(''), z.null()]).optional().default(null)
   .transform(value => value === '' ? null : value);
-const decimal = (scale: number, limit: number) => z.number().finite().refine(
+const decimal = (scale: number, limit: number) => z.number({ error: 'Vui lòng nhập một số hợp lệ' }).finite('Vui lòng nhập một số hữu hạn').refine(
   value => Math.abs(value) < limit && Math.abs(value * 10 ** scale - Math.round(value * 10 ** scale)) < 0.000001,
   `Giá trị phải nằm trong giới hạn cho phép và có tối đa ${scale} chữ số thập phân`,
 );
@@ -21,7 +21,7 @@ const batchSchema = z.object({
   expectedDeliveryDate: optionalDate,
   expiryDate: optionalDate,
   packagingType: z.string().max(100, 'Quy cách tối đa 100 ký tự').optional(),
-  packageCount: optionalNumber(z.number().int().positive().max(2147483647)),
+  packageCount: optionalNumber(z.number({ error: 'Vui lòng nhập số kiện hợp lệ' }).int().positive().max(2147483647)),
   packageUnitWeightKg: optionalNumber(decimal(3, 1e15).positive()),
   expectedMinTempC: optionalNumber(storageMeasurement()),
   expectedMaxTempC: optionalNumber(storageMeasurement()),
