@@ -88,7 +88,7 @@ try {
     refreshToken: 'isolated-unused', expiresAt: new Date(Date.now() + 3600000).toISOString(), refreshTokenExpiresAt: new Date(Date.now() + 7200000).toISOString() }
   await evaluate(`localStorage.setItem('saw.auth-session', ${JSON.stringify(JSON.stringify(session))})`)
   await navigate('/operation/goods-receipts')
-  await until(async () => (await text()).includes('QUẢN LÝ PHIẾU NHẬP'), 'list')
+  await until(async () => (await text()).toLocaleUpperCase('vi-VN').includes('QUẢN LÝ PHIẾU NHẬP'), 'list')
   await click('Tạo phiếu nhập')
   // The list also has a supplier select. Wait for the create page to commit,
   // rather than changing the old list filter after the URL has already changed.
@@ -108,9 +108,9 @@ try {
   await until(async () => (await text()).includes('Đã lưu phiếu nhập nháp'), 'draft saved')
   const detailPath = await evaluate('location.pathname')
   await click('← Quay lại')
-  await until(async () => (await text()).includes('QUẢN LÝ PHIẾU NHẬP'), 'back list')
+  await until(async () => (await text()).toLocaleUpperCase('vi-VN').includes('QUẢN LÝ PHIẾU NHẬP'), 'back list')
   await setValue('input[aria-label="Mã phiếu hoặc mã lô"]', batchCode)
-  await click('Áp dụng bộ lọc')
+  await until(() => Promise.resolve(network.some(r => r.method === 'GET' && new URL(r.url).searchParams.get('search') === batchCode)), 'debounced server-side receipt search')
   await until(async () => (await text()).includes(batchCode), 'search draft')
   await evaluate(`document.querySelector('a[href="${detailPath}"]').click()`)
   await until(async () => (await text()).includes('Browser receiving test'), 'reopened draft')
@@ -177,14 +177,14 @@ try {
   await navigate('/operation/goods-receipts')
   await until(() => evaluate(`!!document.querySelector('input[aria-label="Mã phiếu hoặc mã lô"]')`), 'mobile list')
   await setValue('input[aria-label="Mã phiếu hoặc mã lô"]', 'NO-SUCH-RECEIPT-TEST')
-  await click('Áp dụng bộ lọc')
+  await until(() => Promise.resolve(network.some(r => r.method === 'GET' && new URL(r.url).searchParams.get('search') === 'NO-SUCH-RECEIPT-TEST')), 'debounced empty receipt search')
   await until(async () => (await text()).includes('Không có phiếu nhập phù hợp bộ lọc.'), 'empty filtered state')
   handlers.set('Fetch.requestPaused', e => { void page('Fetch.failRequest', { requestId: e.requestId, errorReason: 'InternetDisconnected' }) })
   await page('Fetch.enable', { patterns: [{ urlPattern: '*api/operation/goods-receipts*' }] })
-  await evaluate(`document.querySelector('button[aria-label="Làm mới"]').click()`)
+  await evaluate(`document.querySelector('button[aria-label="Làm mới dữ liệu"]').click()`)
   await until(() => evaluate('!!document.querySelector("[role=alert]")'), 'network error state')
   await page('Fetch.disable')
-  await evaluate(`document.querySelector('button[aria-label="Làm mới"]').click()`)
+  await evaluate(`document.querySelector('button[aria-label="Làm mới dữ liệu"]').click()`)
   await until(async () => (await text()).includes('Không có phiếu nhập phù hợp bộ lọc.') && !(await evaluate('!!document.querySelector("[role=alert]")')), 'retry')
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'mobile list overflow')
   session.user.role = 'SUPPLIER'

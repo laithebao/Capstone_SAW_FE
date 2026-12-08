@@ -241,7 +241,7 @@ export const roleDashboardConfigs: Record<
     roleLabel: "Nhà phân phối",
     eyebrow: "Cổng nhà phân phối",
     title: "Đơn hàng của tôi",
-    description: "Mua nguyên lô, theo dõi đơn và xác nhận nhận hàng.",
+    description: "Mua theo khối lượng, theo dõi đơn và xác nhận nhận hàng.",
     primaryAction: "Chọn lô hàng",
     primaryActionRoute: ROUTES.DISTRIBUTOR_CATALOG,
     menu: [

@@ -1,4 +1,5 @@
 export type SupplyContractStatus =
+  | "PENDING_WAREHOUSE"
   | "PENDING_SUPPLIER"
   | "SUPPLIER_REJECTED"
   | "PENDING_ADMIN"
@@ -9,9 +10,23 @@ export type SupplyContractStatus =
   | "CANCELLATION_REJECTED"
   | "CANCELLED";
 
-export type DeliveryPeriod = "WEEK" | "MONTH";
+export type DeliveryPeriod = "WEEK" | "MONTH" | "ONCE";
+
+export interface ProcurementTerms {
+  expectedHarvestDate?: string | null; expectedDeliveryDate?: string | null;
+  qualityRequirements?: string; paymentMethod?: string; paymentDeadline?: string;
+  deliveryLocation?: string; transportResponsibilities?: string; packagingRequirements?: string;
+  buyerRepresentativeCapacity?: string; buyerAuthorityBasis?: string;
+  supplierRepresentativeCapacity?: string; supplierAuthorityBasis?: string;
+  quantityTolerancePercent: number; severeShortfallThresholdPercent?: number; growingAreaId?: number | null;
+}
+export interface ContractConfirmationInfo {
+  partyType: string; confirmerName: string; representativeCapacity: string; authorityBasis: string;
+  email: string; method: string; contentHash: string; revision: number; confirmedAt: string;
+}
 
 export interface SupplyContractSummary {
+  contractMode?: 'LEGACY_PERIODIC' | 'PREHARVEST_V2';
   unitPriceExact?: string;
   id: number;
   contractCode: string;
@@ -29,6 +44,10 @@ export interface SupplyContractSummary {
 }
 
 export interface SupplyContractDetail extends SupplyContractSummary {
+  procurement?: ProcurementTerms | null;
+  confirmations?: ContractConfirmationInfo[];
+  receivedQuantityKg?: number; waivedQuantityKg?: number;
+  approvedDeliveryQuantityKg?: number | null; supplyObligationComplete?: boolean;
   documentContent?: string | null;
   documentHash?: string | null;
   documentSentAt?: string | null;
@@ -80,6 +99,13 @@ export interface SupplyContractOptions {
 }
 
 export interface SupplyContractBatchOption {
+  quantityTolerancePercent?: number;
+  contractMode?: string;
+  waivedQuantityKg?: number;
+  approvedDeliveryQuantityKg?: number | null;
+  expectedDeliveryDate?: string | null;
+  canDeclare?: boolean;
+  declarationLockReason?: string | null;
   id: number;
   contractCode: string;
   cropTypeId: number;
@@ -100,6 +126,7 @@ export interface SupplyContractBatchOption {
 }
 
 export interface CreateSupplyContractRequest {
+  procurement?: ProcurementTerms | null;
   supplierId: number;
   cropTypeId: number;
   deliveryQuantityKg: number;

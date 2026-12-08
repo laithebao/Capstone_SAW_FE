@@ -1,5 +1,5 @@
 import { getVietnamTomorrowInput } from '@/utils/vietnamTime'
-import { getVietnamDateInput } from '@/utils/vietnamTime'
+import { declarationQuantityError } from '@/features/supply-contracts/contractDelivery'
 import { parseApiTimestamp } from '@/utils/vietnamTime'
 import { optionalNumericInput, type DeclareBatchFormInput } from '@/features/supplier/schemas/supplierBatchSchema';
 import { getAuthErrorMessage } from '@/services/authService';
@@ -39,16 +39,9 @@ const money = new Intl.NumberFormat('vi-VN', {
   currency: 'VND',
   maximumFractionDigits: 0,
 });
-const weight = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
+const weight = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 3 });
 const formatDate = (value: string) => new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }).format(parseApiTimestamp(`${value}T00:00:00`));
-const daysUntilDate = (value: string) => {
-  const [year, month, day] = value.split('-').map(Number);
-  const today = getVietnamDateInput().split('-').map(Number);
-  const dueDay = Date.UTC(year, month - 1, day);
-  const todayDay = Date.UTC(today[0], today[1] - 1, today[2]);
-  return Math.round((dueDay - todayDay) / 86_400_000);
-};
-const periodLabel = (period: 'WEEK' | 'MONTH') => period === 'MONTH' ? 'tháng' : 'tuần';
+const periodLabel = (period: 'WEEK' | 'MONTH' | 'ONCE') => period === 'ONCE' ? 'toàn hợp đồng' : period === 'MONTH' ? 'tháng' : 'tuần';
 const toWeightKg = (
   unit: DeclareBatchFormValues['unit'],
   quantity?: number,
@@ -82,7 +75,7 @@ export const DeclareBatchPage: React.FC = () => {
     setValue,
     getValues,
     setError,
-    formState: { errors },
+    formState: { errors, isSubmitted },
   } = useForm<DeclareBatchFormInput, unknown, DeclareBatchFormValues>({
     resolver: zodResolver(declareBatchSchema),
     defaultValues: {
@@ -149,13 +142,13 @@ export const DeclareBatchPage: React.FC = () => {
     if (isPackageUnit) {
       // Nếu người dùng đã nhập số (khác undefined/rỗng/NaN) thì copy và bật validate
       if (currentDeclaredQuantity && !Number.isNaN(currentDeclaredQuantity)) {
-        setValue('packageCount', currentDeclaredQuantity, { shouldValidate: true });
+        setValue('packageCount', currentDeclaredQuantity, { shouldValidate: isSubmitted });
       } else {
         // Nếu rỗng (vừa vào trang, hoặc xoá trắng input) thì chỉ set undefined mà không báo lỗi đỏ
         setValue('packageCount', undefined);
       }
     }
-  }, [currentDeclaredQuantity, isPackageUnit, setValue]);
+  }, [currentDeclaredQuantity, isPackageUnit, setValue, isSubmitted]);
 
   // Fetch hồ sơ nhà cung cấp.
   useEffect(() => {
@@ -203,9 +196,9 @@ export const DeclareBatchPage: React.FC = () => {
         setEligibleContracts(contracts);
         const selectedId = Number(getValues('supplyContractId'));
         if (selectedId > 0 && !contracts.some((contract) => contract.id === selectedId)) {
-          setValue('supplyContractId', 0, { shouldValidate: true });
-          setValue('cropTypeId', 0, { shouldValidate: true });
-          setValue('productName', '', { shouldValidate: true });
+          setValue('supplyContractId', 0, { shouldValidate: isSubmitted });
+          setValue('cropTypeId', 0, { shouldValidate: isSubmitted });
+          setValue('productName', '', { shouldValidate: isSubmitted });
         }
       } catch (error) {
         if (!controller.signal.aborted && version === requestVersion) {
@@ -225,16 +218,13 @@ export const DeclareBatchPage: React.FC = () => {
       window.removeEventListener('focus', refresh);
       document.removeEventListener('visibilitychange', refresh);
     };
-  }, [currentExpectedDeliveryDate, getValues, setValue]);
+  }, [currentExpectedDeliveryDate, getValues, setValue, isSubmitted]);
 
   const selectedContract = useMemo(
     () => eligibleContracts.find((contract) => contract.id === Number(currentSupplyContractId)) ?? null,
     [currentSupplyContractId, eligibleContracts],
   );
-  const selectedQuotaDaysLeft = selectedContract
-    ? daysUntilDate(selectedContract.quotaPeriodEndDate)
-    : null;
-  const hasAvailableContract = eligibleContracts.some((contract) => contract.remainingQuantityKg > 0);
+  const hasAvailableContract = eligibleContracts.some((contract) => contract.remainingQuantityKg > 0 && contract.canDeclare !== false);
 
   const currentWeightKg = useMemo(
     () => toWeightKg(currentUnit, currentDeclaredQuantity, currentPackageUnitWeightKg),
@@ -247,17 +237,14 @@ export const DeclareBatchPage: React.FC = () => {
     if (!currentPackageUnitWeightKg || currentPackageUnitWeightKg <= 0) return undefined;
     return Math.floor(selectedContract.remainingQuantityKg / currentPackageUnitWeightKg);
   }, [currentPackageUnitWeightKg, currentUnit, selectedContract]);
-  const quotaError = selectedContract && currentWeightKg !== null
-    && currentWeightKg > selectedContract.remainingQuantityKg
-    ? `Tổng khối lượng ${weight.format(currentWeightKg)} kg vượt quá ${weight.format(selectedContract.remainingQuantityKg)} kg còn lại của hợp đồng.`
-    : null;
+  const quotaError = declarationQuantityError(selectedContract, currentWeightKg);
 
   const handleContractChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
     const contractId = Number(event.target.value);
     const contract = eligibleContracts.find((item) => item.id === contractId);
-    setValue('supplyContractId', contractId, { shouldValidate: true });
-    setValue('cropTypeId', contract?.cropTypeId ?? 0, { shouldValidate: true });
-    setValue('productName', contract?.cropTypeName ?? '', { shouldValidate: true });
+    setValue('supplyContractId', contractId, { shouldValidate: isSubmitted });
+    setValue('cropTypeId', contract?.cropTypeId ?? 0, { shouldValidate: isSubmitted });
+    setValue('productName', contract?.cropTypeName ?? '', { shouldValidate: isSubmitted });
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -276,10 +263,11 @@ export const DeclareBatchPage: React.FC = () => {
 
     const contract = eligibleContracts.find((item) => item.id === values.supplyContractId);
     const submittedWeightKg = toWeightKg(values.unit, values.declaredQuantity, values.packageUnitWeightKg);
-    if (!contract || submittedWeightKg === null || submittedWeightKg > contract.remainingQuantityKg) {
+    const quantityError = declarationQuantityError(contract ?? null, submittedWeightKg);
+    if (!contract || contract.canDeclare === false || submittedWeightKg === null || quantityError) {
       const message = !contract
         ? 'Hợp đồng không còn đủ điều kiện. Vui lòng chọn lại.'
-        : `Chỉ được khai báo tối đa ${weight.format(contract.remainingQuantityKg)} kg còn lại của hợp đồng trong chu kỳ này.`;
+        : contract.declarationLockReason ?? quantityError ?? `Chỉ được khai báo tối đa ${weight.format(contract.remainingQuantityKg)} kg được phép giao.`;
       setError('declaredQuantity', { type: 'contractQuota', message });
       setSubmitError(message);
       return;
@@ -369,8 +357,8 @@ export const DeclareBatchPage: React.FC = () => {
                 {isLoadingContracts ? 'Đang tải hợp đồng...' : 'Chọn hợp đồng cho lô hàng'}
               </option>
               {eligibleContracts.map((contract) => (
-                <option key={contract.id} value={contract.id} disabled={contract.remainingQuantityKg <= 0}>
-                  {contract.contractCode} — {contract.cropTypeName} — có thể khai báo {weight.format(contract.remainingQuantityKg)} kg
+                <option key={contract.id} value={contract.id} disabled={contract.remainingQuantityKg <= 0 || contract.canDeclare === false}>
+                  {contract.contractCode} — {contract.cropTypeName} — {contract.canDeclare === false ? 'Đã có lô · không khai báo thêm' : `có thể khai báo ${weight.format(contract.remainingQuantityKg)} kg`}
                 </option>
               ))}
             </select>
@@ -399,32 +387,19 @@ export const DeclareBatchPage: React.FC = () => {
 
             {!isLoadingContracts && eligibleContracts.length > 0 && !hasAvailableContract && (
               <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-                Các hợp đồng trong chu kỳ này đã dùng hết sản lượng. Hãy chọn ngày giao thuộc chu kỳ tiếp theo hoặc liên hệ Quản lý kho.
+                Không có hợp đồng đủ điều kiện khai báo thêm. Hợp đồng một đợt chỉ có một lô đang xử lý; hãy xem tiến độ hoặc báo cáo sự cố để Quản lý kho xem xét.
               </div>
             )}
 
             {selectedContract && (
               <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-emerald-50 p-4 text-xs md:grid-cols-5">
-                <div><p className="text-gray-500">Rau củ</p><p className="font-bold text-gray-900">{selectedContract.cropTypeName}</p></div>
+                <div><p className="text-gray-500">Nông sản</p><p className="font-bold text-gray-900">{selectedContract.cropTypeName}</p></div>
                 <div><p className="text-gray-500">Sản lượng cam kết</p><p className="font-bold text-gray-900">{weight.format(selectedContract.deliveryQuantityKg)} kg/{periodLabel(selectedContract.deliveryPeriod)}</p></div>
                 <div>
-                  <p className="text-gray-500">Tiến độ giao hàng</p>
-                  <p className="font-bold text-gray-900">Đã nhập kho: {weight.format(selectedContract.deliveredQuantityKg)} kg</p>
-                  <p className="mt-1 text-gray-600">Đang chờ xử lý: {weight.format(selectedContract.pendingQuantityKg)} kg</p>
-                  <p className="mt-1 font-semibold text-emerald-700">Còn phải giao: {weight.format(selectedContract.outstandingQuantityKg)} kg</p>
-                  <p className="mt-1 text-gray-600">Có thể khai báo thêm: {weight.format(selectedContract.remainingQuantityKg)} kg</p>
-                  <p className="mt-1 text-[10px] text-gray-500">Kỳ giao: {formatDate(selectedContract.quotaPeriodStartDate)} – {formatDate(selectedContract.quotaPeriodEndDate)}</p>
-                  {selectedContract.remainingQuantityKg <= 0 ? (
-                    <p className="mt-1 text-[11px] font-semibold text-emerald-700">{selectedContract.outstandingQuantityKg <= 0 ? 'Đã giao đủ sản lượng kỳ này' : 'Đã đủ khối lượng chờ xử lý; chưa giao đủ đến khi nhập kho'}</p>
-                  ) : selectedQuotaDaysLeft !== null && (
-                    <p className={`mt-1 text-[11px] font-semibold ${selectedQuotaDaysLeft < 0 ? 'text-rose-700' : selectedQuotaDaysLeft <= 1 ? 'text-amber-700' : 'text-emerald-700'}`}>
-                      {selectedQuotaDaysLeft < 0
-                        ? `Đã quá hạn ${Math.abs(selectedQuotaDaysLeft)} ngày`
-                        : selectedQuotaDaysLeft === 0
-                          ? 'Đến hạn giao hôm nay'
-                          : `Còn ${selectedQuotaDaysLeft} ngày để giao đủ sản lượng`}
-                    </p>
-                  )}
+                  <p className="text-gray-500">Sản lượng được phép giao</p>
+                  <p className="font-bold text-emerald-700">{weight.format(selectedContract.approvedDeliveryQuantityKg ?? selectedContract.deliveryQuantityKg)} kg</p>
+                  <p className="mt-1 text-gray-600">{selectedContract.approvedDeliveryQuantityKg != null ? 'Đã được duyệt theo bằng chứng' : 'Theo cam kết hợp đồng'}</p>
+                  {selectedContract.canDeclare === false && <p role="status" className="mt-1 text-amber-800">{selectedContract.declarationLockReason}</p>}
                 </div>
                 <div><p className="text-gray-500">Đơn giá</p><p className="font-bold text-emerald-700">{money.format(selectedContract.unitPriceVndPerKg)}/kg</p></div>
                 <div><p className="text-gray-500">Hiệu lực đến</p><p className="font-bold text-gray-900">{formatDate(selectedContract.endDate)}</p></div>
@@ -597,7 +572,7 @@ export const DeclareBatchPage: React.FC = () => {
                 )}
                 {selectedContract && !quotaError && (
                   <p className="mt-1 text-[11px] text-emerald-700">
-                    Tối đa lô này: {weight.format(selectedContract.remainingQuantityKg)} kg còn lại trong chu kỳ.
+                    {selectedContract.contractMode === 'PREHARVEST_V2' ? `Cam kết một đợt: ${weight.format(selectedContract.deliveryQuantityKg)} kg. Sản lượng thiếu ngoài dung sai cần báo cáo; vượt cam kết cần thỏa thuận mới.` : `Tối đa lô này: ${weight.format(selectedContract.remainingQuantityKg)} kg còn lại trong chu kỳ.`}
                   </p>
                 )}
               </div>

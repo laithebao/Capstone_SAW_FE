@@ -30,7 +30,7 @@ export default function GoodsIssueDetailPage() {
     : selectedAllocations.find(a => !a.canIssue)?.lockReason
       ?? (detail.lines.length === 0 || selectedAllocations.length !== detail.lines.length
         || detail.lines.some(l => !selectedAllocations.some(a => a.reservationId === l.reservationId && a.reservedWeightKg === l.weightInKg))
-        ? 'Phiếu chưa bao gồm đủ nguyên lô tại tất cả vị trí. Chỉnh sửa phiếu nháp để rà soát lại.' : null)
+        ? 'Phiếu chưa bao gồm đủ phần hàng đã duyệt tại các vị trí. Chỉnh sửa phiếu nháp để rà soát lại.' : null)
   useEffect(() => {
     if (!valid) return
     const controller = new AbortController()
