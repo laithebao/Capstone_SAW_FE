@@ -65,8 +65,9 @@ try {
   const switchTo = async (role, token, route) => { await authenticate(role, token); await navigate(route) }
   for (const c of cases) {
     await switchTo('OPERATION_STAFF', process.env.SAW_TEST_TOKEN, `/operation/picking-orders/${c.order}`)
-    await until(async () => (await text()).includes('Báo hao hụt / Lập phiếu kiểm đếm'), 'staff linked adjustment CTAs')
-    assert.ok((await text()).includes('Báo lô hỏng / Lập phiếu loại bỏ'))
+    await until(async () => (await text()).includes('Báo hao hụt'), 'staff linked adjustment CTAs')
+    assert.ok((await text()).includes('Báo lô hỏng'))
+    assert.ok(await evaluate(`!!document.querySelector('a[href="/operation/stock-adjustments/create?batchId=${c.batch}&kind=COUNT"]')&&!!document.querySelector('a[href="/operation/stock-adjustments/create?batchId=${c.batch}&kind=DISPOSAL"]')`),'both action cards preserve their correct batch and adjustment kind')
     await navigate(`/operation/stock-adjustments/create?batchId=${c.batch}&kind=${c.kind}`)
     await until(() => evaluate(`!!document.querySelector('textarea[aria-label="Lý do điều chỉnh"]')`), 'existing adjustment form')
     assert.match(await text(), /Đơn liên quan/)
@@ -119,8 +120,16 @@ try {
       await navigate('/warehouse-manager/sale-offers')
       await until(() => evaluate(`[...document.querySelectorAll('tbody tr')].some(row => row.innerText.includes(${JSON.stringify(c.batchCode)}))`), 'sale offer after approval')
       const offer = await evaluate(`(() => { const row = [...document.querySelectorAll('tbody tr')].find(row => row.innerText.includes(${JSON.stringify(c.batchCode)})); return { text: row.innerText, price: row.querySelector('input')?.value } })()`)
-      if (c.flow === 'decline') assert.equal(offer.price, '8500000', 'approved proposal price is already filled without re-entry')
-      if (c.flow === 'decline') assert.ok(offer.text.includes('Đã công bố'), 'approved remainder automatically published')
+      if (c.flow === 'decline') {
+        assert.equal(offer.price, '', 'historical whole-lot price must not become a VND/100kg quote')
+        assert.ok(offer.text.includes('Chưa có giá/100 kg'),'legacy flag is not shown as a published weight offer')
+        await fill(`input[aria-label="Giá bán trên 100 kg của lô ${c.batchCode}"]`,'10625000')
+        const row=`[...document.querySelectorAll('tbody tr')].find(row=>row.innerText.includes(${JSON.stringify(c.batchCode)}))`
+        await evaluate(`[...(${row}).querySelectorAll('button')].find(button=>button.textContent.trim()==='Lưu').click()`)
+        await until(()=>evaluate(`(${row}).querySelector('input')?.value==='10.625.000'&&(${row}).innerText.includes('Chưa công bố')`),'explicit rate saved separately from old whole-lot price')
+        await evaluate(`[...(${row}).querySelectorAll('button')].find(button=>button.textContent.trim()==='Công bố bán'&&!button.disabled).click()`)
+        await until(()=>evaluate(`(${row}).innerText.includes('Đã công bố')`),'manager explicitly publishes re-quoted remainder')
+      }
       if (c.flow === 'accept') assert.match(offer.text, /8\.500\.000/, 'sold lot shows its effective order price')
       if (c.flow === 'disposal') {
         assert.ok(offer.text.includes('Đã loại bỏ'))

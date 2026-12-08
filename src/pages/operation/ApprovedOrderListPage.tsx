@@ -40,7 +40,7 @@ export default function ApprovedOrderListPage() {
     <header className="op-page-header flex flex-wrap items-center justify-between gap-4"><span className="op-heading-icon"><ClipboardList /></span><div className="op-page-heading">
       <p className="text-xs font-bold text-emerald-700">VẬN HÀNH · SOẠN HÀNG</p>
       <h1 className="mt-1 text-xl font-bold text-slate-950">Đơn hàng chờ soạn</h1>
-      <p className="mt-1 text-sm text-slate-500">Theo dõi đơn đã giữ hàng và xác nhận soạn đủ nguyên lô.</p>
+      <p className="mt-1 text-sm text-slate-500">Theo dõi đơn đã giữ hàng và xác nhận soạn đủ phần hàng đã duyệt.</p>
     </div></header>
     <OperationSmartFilters tabs={pickingTabs} status={query.status || ''} loadCount={pickingCount} onStatus={status => { setFilters(old => ({ ...old, status })); setQuery(old => ({ ...old, status, page: 1 })) }}
       quick={<label className="op-quick-field">Tìm kiếm<input aria-label="Tìm đơn chờ soạn" maxLength={100} className={input} value={filters.search} placeholder="Mã đơn, nhà phân phối, sản phẩm, lô..." onChange={e => field('search', e.target.value)} /></label>}

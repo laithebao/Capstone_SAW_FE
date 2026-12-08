@@ -181,7 +181,10 @@ export async function rejectSupplyContractByAdmin(id: number, reason: string) {
 function serializeContract(request: CreateSupplyContractRequest | UpdateSupplyContractRequest) {
  const price = String(request.unitPriceVndPerKg)
  if (!/^\d{1,16}(?:\.\d{1,2})?$/.test(price)) throw new Error('Đơn giá không hợp lệ.')
- return JSON.stringify({ ...request, unitPriceVndPerKg: price }).replace(/("unitPriceVndPerKg":)"[0-9.]+"/, '$1' + price)
+ const procurement = request.procurement ? { ...request.procurement,
+   expectedHarvestDate: request.procurement.expectedHarvestDate || undefined,
+   expectedDeliveryDate: request.procurement.expectedDeliveryDate || undefined } : request.procurement
+ return JSON.stringify({ ...request, procurement, unitPriceVndPerKg: price }).replace(/("unitPriceVndPerKg":)"[0-9.]+"/, '$1' + price)
 }
 export async function previewSupplyContract(request: CreateSupplyContractRequest, signal?: AbortSignal) {
  const result = await apiClient.post<ApiResponse<{ content: string }>>('/supply-contracts/preview', serializeContract(request), { signal, headers: { 'Content-Type': 'application/json' } })

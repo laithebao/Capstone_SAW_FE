@@ -18,7 +18,7 @@ interface PublicLot {
   qualityGrade: string | null
   expiryDate: string | null
   weightKg: number
-  wholeLotPrice: number
+  pricePer100Kg: number
 }
 
 const number = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 })
@@ -63,8 +63,8 @@ export default function HomeCatalog() {
           : <div className="home-catalog-grid">{data.items.map((lot) => <article className="home-catalog-card" key={lot.batchId}>
             <div className="home-catalog-card-top"><span>{lot.cropName}</span><span>Đang bán</span></div>
             <h3>{lot.productName}</h3><p className="home-catalog-code">{lot.batchCode}</p>
-            <div className="home-catalog-details"><div>Khối lượng <strong>{number.format(lot.weightKg)} kg</strong></div><div>Chất lượng <div className="home-grade-value"><strong>{lot.qualityGrade ? `Hạng ${lot.qualityGrade}` : 'Đã kiểm định'}</strong><HomeGradeInfo grade={lot.qualityGrade} /></div></div></div>
-            <div className="home-catalog-price"><span>Giá cả lô</span><strong>{money.format(lot.wholeLotPrice)}</strong></div>
+            <div className="home-catalog-details"><div>Tồn khả dụng <strong>{number.format(lot.weightKg)} kg</strong></div><div>Chất lượng <div className="home-grade-value"><strong>{lot.qualityGrade ? `Hạng ${lot.qualityGrade}` : 'Đã kiểm định'}</strong><HomeGradeInfo grade={lot.qualityGrade} /></div></div></div>
+            <div className="home-catalog-price"><span>Giá trên 100 kg</span><strong>{money.format(lot.pricePer100Kg)}</strong></div>
           </article>)}</div>}
         {data && data.totalCount > data.pageSize && !loading && !error && <div className="home-catalog-pagination"><button type="button" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Trước</button><span>Trang {page} / {Math.ceil(data.totalCount / data.pageSize)}</span><button type="button" disabled={page * data.pageSize >= data.totalCount} onClick={() => setPage((value) => value + 1)}>Sau</button></div>}
       </div>

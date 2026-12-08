@@ -15,6 +15,8 @@ export interface WarehouseDistributorOrderPage {
   pageSize: number;
 }
 export interface WarehouseDistributorOrderLine {
+  agreedPricePer100Kg?: number | null;
+  reservedWeightKg?: number;
   orderDetailId: number;
   productName: string;
   batchCode?: string;

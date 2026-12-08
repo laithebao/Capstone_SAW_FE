@@ -92,7 +92,7 @@ export default function DistributorLayout() {
       </div>
     </header>
     <DistributorFade as="main" changeKey={location.pathname} className="distributor-main"><div className="distributor-container">{content}</div></DistributorFade>
-    <footer className="saw-marketplace-footer"><span>SAW System</span><span>Mua bán nông sản nguyên lô · Theo dõi nguồn hàng và đơn mua trên SAW</span></footer>
+    <footer className="saw-marketplace-footer"><span>SAW System</span><span>Mua bán nông sản theo khối lượng · Theo dõi nguồn hàng và đơn mua trên SAW</span></footer>
     <dialog ref={logoutDialogRef} className="account-dialog dist-logout-dialog">
       <form method="dialog" onSubmit={event => event.preventDefault()}>
         <div className="dist-dialog-icon"><AppIcon name="logout" /></div>
