@@ -48,7 +48,7 @@ const daysUntilDate = (value: string) => {
   const todayDay = Date.UTC(today[0], today[1] - 1, today[2]);
   return Math.round((dueDay - todayDay) / 86_400_000);
 };
-const periodLabel = (period: 'WEEK' | 'MONTH') => period === 'MONTH' ? 'tháng' : 'tuần';
+const periodLabel = (period: 'WEEK' | 'MONTH' | 'ONCE') => period === 'ONCE' ? 'toàn hợp đồng' : period === 'MONTH' ? 'tháng' : 'tuần';
 const toWeightKg = (
   unit: DeclareBatchFormValues['unit'],
   quantity?: number,
@@ -234,7 +234,7 @@ export const DeclareBatchPage: React.FC = () => {
   const selectedQuotaDaysLeft = selectedContract
     ? daysUntilDate(selectedContract.quotaPeriodEndDate)
     : null;
-  const hasAvailableContract = eligibleContracts.some((contract) => contract.remainingQuantityKg > 0);
+  const hasAvailableContract = eligibleContracts.some((contract) => contract.remainingQuantityKg > 0 && contract.canDeclare !== false);
 
   const currentWeightKg = useMemo(
     () => toWeightKg(currentUnit, currentDeclaredQuantity, currentPackageUnitWeightKg),
@@ -276,10 +276,10 @@ export const DeclareBatchPage: React.FC = () => {
 
     const contract = eligibleContracts.find((item) => item.id === values.supplyContractId);
     const submittedWeightKg = toWeightKg(values.unit, values.declaredQuantity, values.packageUnitWeightKg);
-    if (!contract || submittedWeightKg === null || submittedWeightKg > contract.remainingQuantityKg) {
+    if (!contract || contract.canDeclare === false || submittedWeightKg === null || submittedWeightKg > contract.remainingQuantityKg) {
       const message = !contract
         ? 'Hợp đồng không còn đủ điều kiện. Vui lòng chọn lại.'
-        : `Chỉ được khai báo tối đa ${weight.format(contract.remainingQuantityKg)} kg còn lại của hợp đồng trong chu kỳ này.`;
+        : contract.declarationLockReason ?? `Chỉ được khai báo tối đa ${weight.format(contract.remainingQuantityKg)} kg còn lại của hợp đồng.`;
       setError('declaredQuantity', { type: 'contractQuota', message });
       setSubmitError(message);
       return;
@@ -369,8 +369,8 @@ export const DeclareBatchPage: React.FC = () => {
                 {isLoadingContracts ? 'Đang tải hợp đồng...' : 'Chọn hợp đồng cho lô hàng'}
               </option>
               {eligibleContracts.map((contract) => (
-                <option key={contract.id} value={contract.id} disabled={contract.remainingQuantityKg <= 0}>
-                  {contract.contractCode} — {contract.cropTypeName} — có thể khai báo {weight.format(contract.remainingQuantityKg)} kg
+                <option key={contract.id} value={contract.id} disabled={contract.remainingQuantityKg <= 0 || contract.canDeclare === false}>
+                  {contract.contractCode} — {contract.cropTypeName} — {contract.canDeclare === false ? 'Đã có lô · không khai báo thêm' : `có thể khai báo ${weight.format(contract.remainingQuantityKg)} kg`}
                 </option>
               ))}
             </select>
@@ -399,20 +399,20 @@ export const DeclareBatchPage: React.FC = () => {
 
             {!isLoadingContracts && eligibleContracts.length > 0 && !hasAvailableContract && (
               <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-                Các hợp đồng trong chu kỳ này đã dùng hết sản lượng. Hãy chọn ngày giao thuộc chu kỳ tiếp theo hoặc liên hệ Quản lý kho.
+                Không có hợp đồng đủ điều kiện khai báo thêm. Hợp đồng một đợt chỉ có một lô đang xử lý; hãy xem tiến độ hoặc báo cáo sự cố để Quản lý kho xem xét.
               </div>
             )}
 
             {selectedContract && (
               <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-emerald-50 p-4 text-xs md:grid-cols-5">
-                <div><p className="text-gray-500">Rau củ</p><p className="font-bold text-gray-900">{selectedContract.cropTypeName}</p></div>
+                <div><p className="text-gray-500">Nông sản</p><p className="font-bold text-gray-900">{selectedContract.cropTypeName}</p></div>
                 <div><p className="text-gray-500">Sản lượng cam kết</p><p className="font-bold text-gray-900">{weight.format(selectedContract.deliveryQuantityKg)} kg/{periodLabel(selectedContract.deliveryPeriod)}</p></div>
                 <div>
                   <p className="text-gray-500">Tiến độ giao hàng</p>
                   <p className="font-bold text-gray-900">Đã nhập kho: {weight.format(selectedContract.deliveredQuantityKg)} kg</p>
                   <p className="mt-1 text-gray-600">Đang chờ xử lý: {weight.format(selectedContract.pendingQuantityKg)} kg</p>
                   <p className="mt-1 font-semibold text-emerald-700">Còn phải giao: {weight.format(selectedContract.outstandingQuantityKg)} kg</p>
-                  <p className="mt-1 text-gray-600">Có thể khai báo thêm: {weight.format(selectedContract.remainingQuantityKg)} kg</p>
+                  {selectedContract.contractMode === 'PREHARVEST_V2' ? <><p className="mt-1 text-gray-600">Đã miễn nghĩa vụ: {weight.format(selectedContract.waivedQuantityKg ?? 0)} kg</p><p className="mt-1 text-amber-800">Một hợp đồng — một lô đang xử lý. Phần thiếu chưa được miễn cần báo cáo và thỏa thuận xử lý, không tự tạo thêm lô.</p>{selectedContract.canDeclare === false && <p role="status" className="mt-1 font-semibold text-amber-800">{selectedContract.declarationLockReason}</p>}</> : <p className="mt-1 text-gray-600">Có thể khai báo thêm: {weight.format(selectedContract.remainingQuantityKg)} kg</p>}
                   <p className="mt-1 text-[10px] text-gray-500">Kỳ giao: {formatDate(selectedContract.quotaPeriodStartDate)} – {formatDate(selectedContract.quotaPeriodEndDate)}</p>
                   {selectedContract.remainingQuantityKg <= 0 ? (
                     <p className="mt-1 text-[11px] font-semibold text-emerald-700">{selectedContract.outstandingQuantityKg <= 0 ? 'Đã giao đủ sản lượng kỳ này' : 'Đã đủ khối lượng chờ xử lý; chưa giao đủ đến khi nhập kho'}</p>
@@ -597,7 +597,7 @@ export const DeclareBatchPage: React.FC = () => {
                 )}
                 {selectedContract && !quotaError && (
                   <p className="mt-1 text-[11px] text-emerald-700">
-                    Tối đa lô này: {weight.format(selectedContract.remainingQuantityKg)} kg còn lại trong chu kỳ.
+                    {selectedContract.contractMode === 'PREHARVEST_V2' ? `Cam kết một đợt: ${weight.format(selectedContract.deliveryQuantityKg)} kg. Sản lượng thiếu ngoài dung sai cần báo cáo; vượt cam kết cần thỏa thuận mới.` : `Tối đa lô này: ${weight.format(selectedContract.remainingQuantityKg)} kg còn lại trong chu kỳ.`}
                   </p>
                 )}
               </div>

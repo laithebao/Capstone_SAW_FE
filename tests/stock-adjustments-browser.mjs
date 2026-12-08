@@ -119,7 +119,7 @@ try {
   await navigate('/operation/stock-adjustments')
   await until(async () => (await text()).includes('Danh sách yêu cầu'), 'list')
   await fill('input[aria-label="Tìm phiếu điều chỉnh"]', 'does-not-exist-browser')
-  await click('Áp dụng bộ lọc'); await until(async () => (await text()).includes('Chưa có phiếu điều chỉnh phù hợp.'), 'server search empty')
+  await until(async () => (await text()).includes('Chưa có phiếu điều chỉnh phù hợp.'), 'debounced server search empty')
   checks.push('server search and list empty state')
   await authenticate('WAREHOUSE_MANAGER', process.env.SAW_TEST_MANAGER_TOKEN)
   await navigate('/operation/stock-adjustments'); await until(() => evaluate(`location.pathname==='/403'`), 'manager role guard')

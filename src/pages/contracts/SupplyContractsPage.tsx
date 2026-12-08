@@ -1,4 +1,8 @@
 import SupplyContractTimeline from './SupplyContractTimeline';
+import ProcurementFields from '@/features/supply-contracts/ProcurementFields';
+import { emptyProcurement } from '@/features/supply-contracts/procurementTerms';
+import ContractConsentPanel from '@/features/supply-contracts/ContractConsentPanel';
+import ContractIssuesPanel from '@/features/supply-contracts/ContractIssuesPanel';
 import AdminContractList from './AdminContractList';
 import SupplierContractList from './SupplierContractList';
 import './warehouse-contracts-v2.css'
@@ -44,6 +48,7 @@ import type {
   SupplyContractStatus,
   SupplyContractSummary,
   UpdateSupplyContractRequest,
+  ProcurementTerms,
 } from "@/types/supplyContract";
 
 type ContractMode = "warehouse" | "supplier" | "admin";
@@ -63,6 +68,7 @@ interface SupplyContractsPageProps {
 }
 
 interface ContractFormState {
+  procurement: ProcurementTerms | null;
   supplierId: string;
   cropTypeId: string;
   deliveryQuantityKg: string;
@@ -77,6 +83,7 @@ const statusItems: ReadonlyArray<{
   value: SupplyContractStatus;
   label: string;
 }> = [
+  { value: "PENDING_WAREHOUSE", label: "Chờ bên thu mua xác nhận OTP" },
   { value: "PENDING_SUPPLIER", label: "Chờ nhà cung cấp xác nhận" },
   { value: "SUPPLIER_REJECTED", label: "Đã hủy · Nhà cung cấp từ chối" },
   { value: "PENDING_ADMIN", label: "Chờ Admin duyệt" },
@@ -98,6 +105,7 @@ const contractSortItems: ReadonlyArray<{ value: ContractSortOption; label: strin
 ];
 
 const statusStyle: Record<SupplyContractStatus, string> = {
+  PENDING_WAREHOUSE: "bg-amber-50 text-amber-700",
   PENDING_SUPPLIER: "bg-amber-50 text-amber-700",
   SUPPLIER_REJECTED: "bg-slate-200 text-slate-700",
   PENDING_ADMIN: "bg-sky-50 text-sky-700",
@@ -159,10 +167,11 @@ function initialForm(): ContractFormState {
   const end = new Date(`${today}T00:00:00Z`);
   end.setUTCMonth(end.getUTCMonth() + 1);
   return {
+    procurement: emptyProcurement(),
     supplierId: "",
     cropTypeId: "",
     deliveryQuantityKg: "",
-    deliveryPeriod: "WEEK",
+    deliveryPeriod: "ONCE",
     unitPriceVndPerKg: "",
     startDate: today,
     endDate: end.toISOString().slice(0, 10),
@@ -213,7 +222,7 @@ function statusFilterLabel(status: SupplyContractStatus, mode: ContractMode) {
 }
 
 function deliveryPeriodLabel(period: DeliveryPeriod) {
-  return period === "MONTH" ? "tháng" : "tuần";
+  return period === "ONCE" ? "toàn hợp đồng" : period === "MONTH" ? "tháng" : "tuần";
 }
 
 function ContractStatusBadge({ status, mode, cancellationRejected = false }: { status: SupplyContractStatus; mode?: ContractMode; cancellationRejected?: boolean }) {
@@ -494,6 +503,7 @@ export default function SupplyContractsPage({ mode }: SupplyContractsPageProps) 
     setCreateClosing(false);
     setEditingId(selected.id);
     setForm({
+      procurement: selected.procurement ?? null,
       supplierId: String(selected.supplierId),
       cropTypeId: String(selected.cropTypeId),
       deliveryQuantityKg: String(selected.deliveryQuantityKg),
@@ -539,7 +549,7 @@ export default function SupplyContractsPage({ mode }: SupplyContractsPageProps) 
       return;
     }
     if (!Number.isFinite(deliveryQuantityKg) || deliveryQuantityKg <= 0) {
-      setCreateFormError("Sản lượng giao theo chu kỳ phải lớn hơn 0 kg.");
+      setCreateFormError("Tổng sản lượng cam kết phải lớn hơn 0 kg.");
       return;
     }
     if (!isValidPrice(unitPriceVndPerKg)) {
@@ -553,6 +563,7 @@ export default function SupplyContractsPage({ mode }: SupplyContractsPageProps) 
 
 
     const request: CreateSupplyContractRequest = {
+      procurement: form.procurement,
       supplierId,
       cropTypeId,
       deliveryQuantityKg,
@@ -571,6 +582,7 @@ export default function SupplyContractsPage({ mode }: SupplyContractsPageProps) 
     try {
       const saved = editingId
         ? await updateSupplyContract(editingId, {
+            procurement: request.procurement,
             deliveryQuantityKg: request.deliveryQuantityKg,
             deliveryPeriod: request.deliveryPeriod,
             unitPriceVndPerKg: request.unitPriceVndPerKg,
@@ -585,7 +597,7 @@ export default function SupplyContractsPage({ mode }: SupplyContractsPageProps) 
       setMessage(
         editingId
           ? `Đã cập nhật hợp đồng ${withAttachment.contractCode}. Nhà cung cấp cần xác nhận lại trước khi Admin duyệt.`
-          : `Đã gửi hợp đồng ${withAttachment.contractCode} đến nhà cung cấp xác nhận.`,
+          : `Đã tạo bản hợp đồng ${withAttachment.contractCode}. Hãy đọc nội dung và xác nhận OTP để gửi nhà cung cấp.`,
       );
       setPage(1);
       await load();
@@ -617,6 +629,7 @@ export default function SupplyContractsPage({ mode }: SupplyContractsPageProps) 
     try {
       let updated: SupplyContractDetail;
       if (action === "confirm") {
+        if (selected.contractMode === 'PREHARVEST_V2') { setError('Vui lòng dùng mục xác nhận điện tử bằng Email OTP.'); return; }
         updated = await confirmSupplyContractBySupplier(selected.id);
         setMessage("Đã xác nhận và chuyển hợp đồng đến Admin duyệt.");
       } else if (action === "approve") {
@@ -756,7 +769,7 @@ export default function SupplyContractsPage({ mode }: SupplyContractsPageProps) 
                 onClick={() => void openCreate()}
                 className="flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white"
               >
-                <AppIcon name="plus" className="size-4" /> Tạo và gửi hợp đồng
+                <AppIcon name="plus" className="size-4" /> Tạo hợp đồng thu mua
               </button>
             )}
           </div>
@@ -892,7 +905,7 @@ export default function SupplyContractsPage({ mode }: SupplyContractsPageProps) 
                     <th className="px-4 py-3">Hợp đồng</th>
                     <th className="px-4 py-3">Nhà cung cấp</th>
                     <th className="px-4 py-3">Rau củ</th>
-                    <th className="px-4 py-3">Sản lượng định kỳ</th>
+                    <th className="px-4 py-3">Sản lượng cam kết</th>
                     <th className="px-4 py-3">Đơn giá</th>
                     <th className="px-4 py-3">Thời hạn</th>
                     <th className="px-4 py-3">Trạng thái</th>
@@ -923,7 +936,7 @@ export default function SupplyContractsPage({ mode }: SupplyContractsPageProps) 
                           {weight.format(item.deliveryQuantityKg)} kg
                         </span>
                         <span className="block text-xs text-slate-500">
-                          mỗi {deliveryPeriodLabel(item.deliveryPeriod)}
+                          {item.deliveryPeriod === 'ONCE' ? 'Một đợt thu mua' : `mỗi ${deliveryPeriodLabel(item.deliveryPeriod)}`}
                         </span>
                       </td>
                       <td className="px-4 py-4 font-bold text-slate-900">
@@ -1023,7 +1036,7 @@ export default function SupplyContractsPage({ mode }: SupplyContractsPageProps) 
                 <p className="mt-1 text-sm text-slate-500">
                   {editingId
                     ? "Nội dung mới sẽ được gửi lại để Nhà cung cấp xác nhận và Admin duyệt cuối cùng."
-                    : "Hợp đồng sẽ được gửi ngay đến nhà cung cấp sau khi tạo."}
+                    : "Tạo bản hợp đồng, đọc đầy đủ và xác nhận Email OTP trước khi gửi nhà cung cấp."}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
@@ -1078,7 +1091,7 @@ export default function SupplyContractsPage({ mode }: SupplyContractsPageProps) 
                       required
                       type="number"
                       min="0.01"
-                      step="0.01"
+                      step="0.001"
                       value={form.deliveryQuantityKg}
                       onChange={(event) =>
                         setForm((current) => ({
@@ -1095,25 +1108,9 @@ export default function SupplyContractsPage({ mode }: SupplyContractsPageProps) 
                   </div>
                 </label>
 
-                <label className="space-y-1.5 text-sm font-semibold text-slate-700">
-                  Chu kỳ giao <span className="text-rose-600">*</span>
-                  <select
-                    required
-                    value={form.deliveryPeriod}
-                    onChange={(event) =>
-                      setForm((current) => ({
-                        ...current,
-                        deliveryPeriod: event.target.value as DeliveryPeriod,
-                      }))
-                    }
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-emerald-600"
-                  >
-                    <option value="WEEK">Mỗi tuần</option>
-                    <option value="MONTH">Mỗi tháng</option>
-                  </select>
-                </label>
 
-                <label className="space-y-1.5 text-sm font-semibold text-slate-700 sm:col-span-2">
+
+                <label className="space-y-1.5 text-sm font-semibold text-slate-700">
                   Đơn giá thu mua <span className="text-rose-600">*</span>
                   <div className="relative">
                     <CurrencyInput value={form.unitPriceVndPerKg} onChange={unitPriceVndPerKg => setForm(current => ({ ...current, unitPriceVndPerKg }))} className="w-full rounded-lg border border-slate-300 px-3 py-2.5 pr-28 font-normal outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-50" />
@@ -1125,7 +1122,7 @@ export default function SupplyContractsPage({ mode }: SupplyContractsPageProps) 
                 </label>
 
                 <label className="space-y-1.5 text-sm font-semibold text-slate-700">
-                  Ngày bắt đầu <span className="text-rose-600">*</span>
+                  Ngày hiệu lực <span className="text-rose-600">*</span>
                   <input
                     required
                     type="date"
@@ -1139,7 +1136,7 @@ export default function SupplyContractsPage({ mode }: SupplyContractsPageProps) 
                 </label>
 
                 <label className="space-y-1.5 text-sm font-semibold text-slate-700">
-                  Ngày hết hạn <span className="text-rose-600">*</span>
+                  Hạn cuối thực hiện <span className="text-rose-600">*</span>
                   <input
                     required
                     type="date"
@@ -1152,6 +1149,7 @@ export default function SupplyContractsPage({ mode }: SupplyContractsPageProps) 
                   />
                 </label>
 
+                {form.procurement && <ProcurementFields value={form.procurement} onChange={procurement => setForm(current => ({ ...current, procurement }))}/>}
                 <label className="space-y-1.5 text-sm font-semibold text-slate-700 sm:col-span-2">
                   Điều khoản bổ sung
                   <textarea
@@ -1170,7 +1168,7 @@ export default function SupplyContractsPage({ mode }: SupplyContractsPageProps) 
                 </label>
                 </div>
               )}
-              <ContractPreview request={{ supplierId: Number(form.supplierId), cropTypeId: Number(form.cropTypeId), deliveryQuantityKg: Number(form.deliveryQuantityKg) || 0, deliveryPeriod: form.deliveryPeriod, unitPriceVndPerKg: isValidPrice(form.unitPriceVndPerKg) ? form.unitPriceVndPerKg : '0', startDate: form.startDate, endDate: form.endDate, terms: form.terms || null }} />
+              <ContractPreview request={{ procurement: form.procurement, supplierId: Number(form.supplierId), cropTypeId: Number(form.cropTypeId), deliveryQuantityKg: Number(form.deliveryQuantityKg) || 0, deliveryPeriod: form.deliveryPeriod, unitPriceVndPerKg: isValidPrice(form.unitPriceVndPerKg) ? form.unitPriceVndPerKg : '0', startDate: form.startDate, endDate: form.endDate, terms: form.terms || null }} />
             </div>
 
             <div className="contract-create-footer flex shrink-0 flex-wrap justify-end gap-3 border-t border-slate-200 bg-slate-50 px-6 py-4">
@@ -1190,7 +1188,7 @@ export default function SupplyContractsPage({ mode }: SupplyContractsPageProps) 
                   ? "Đang gửi..."
                   : editingId
                     ? "Lưu và gửi Nhà cung cấp xác nhận lại"
-                    : "Tạo và gửi nhà cung cấp"}
+                    : "Tạo bản hợp đồng để xác nhận OTP"}
               </button>
             </div>
           </form>
@@ -1411,6 +1409,8 @@ export default function SupplyContractsPage({ mode }: SupplyContractsPageProps) 
                     </div>
                   </div>
 
+                  <ContractConsentPanel key={`${selected.id}-${selected.revision}-${selected.status}`} contract={selected} mode={mode} onUpdated={updated => { setSelected(updated); void load(); }}/>
+                  <ContractIssuesPanel key={`issues-${selected.id}`} contract={selected} mode={mode} onUpdated={() => { void getSupplyContract(selected.id).then(setSelected); }}/>
                   <SupplyContractTimeline key={selected.id} contract={selected} formatDateTime={formatDateTime} />
 
                   {error && (
@@ -1437,7 +1437,7 @@ export default function SupplyContractsPage({ mode }: SupplyContractsPageProps) 
                             : "Phê duyệt của Admin"}
                         </h3>
                         <p className="mt-1 text-sm text-slate-600">
-                          Hãy kiểm tra kỹ loại rau củ, hạng, sản lượng định kỳ, thời hạn và đơn giá trước khi xử lý.
+                          Hãy kiểm tra nông sản, chất lượng, sản lượng cam kết, các mốc thời gian và đơn giá trước khi xử lý. Hợp đồng mới cần xác nhận OTP của cả hai bên trước khi Admin duyệt nội bộ.
                         </p>
                       </div>
                       <label className="block space-y-1.5 text-sm font-semibold text-slate-700">
@@ -1462,6 +1462,7 @@ export default function SupplyContractsPage({ mode }: SupplyContractsPageProps) 
                         </button>
                         <button
                           type="button"
+                          hidden={mode === "supplier" && selected.contractMode === "PREHARVEST_V2"}
                           disabled={actionBusy}
                           onClick={() => {
                             setError("");

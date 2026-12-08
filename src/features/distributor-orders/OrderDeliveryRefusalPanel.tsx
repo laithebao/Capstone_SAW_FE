@@ -113,12 +113,12 @@ export default function OrderDeliveryRefusalPanel({ orderId, orderStatus, lines,
       <div className="text-sm"><p className="font-semibold text-emerald-900">{hasRefusals ? 'Đã nhận các lô còn lại' : 'Đã nhận đủ hàng'}</p>{receivedAt && <p className="mt-1 text-emerald-700">Xác nhận lúc {timestamp(receivedAt)}</p>}{receiptMessage && <p className="mt-2 text-slate-600">{receiptMessage}</p>}</div>
     </div> : receiptMessage && <p role="status" className="mt-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">{receiptMessage}</p>}
     {!allRefused && <div className="mt-4 flex flex-wrap gap-3">{receiptActions}<button type="button" onClick={open} disabled={loading || busy || !!error || !canRefuseDelivery(orderStatus, availableLots.length > 0)} className="rounded-lg border border-rose-300 px-4 py-2.5 text-sm font-semibold text-rose-700 disabled:cursor-not-allowed disabled:opacity-50">Từ chối lô hàng</button></div>}
-    {!allRefused && <p className="mt-3 text-sm text-slate-500">Chọn những lô có vấn đề để từ chối nguyên lô, kèm lý do và ảnh bằng chứng. Các lô không chọn giữ nguyên. Các bên xử lý bên ngoài hệ thống; không tiếp nhận hàng trở lại kho.</p>}
+    {!allRefused && <p className="mt-3 text-sm text-slate-500">Chọn những dòng hàng có vấn đề để từ chối toàn bộ phần đã giao cho đơn này, kèm lý do và ảnh bằng chứng. Các lô không chọn giữ nguyên. Các bên xử lý bên ngoài hệ thống; không tiếp nhận hàng trở lại kho.</p>}
     {message && <p role="status" className="mt-3 text-sm text-emerald-700">{message}</p>}
     {error && !confirming && <p role="alert" className="mt-3 text-sm text-rose-700">{error}</p>}
     {loading ? <p className="mt-3 text-sm text-slate-500">Đang tải...</p> : reports.map(report => <article key={report.requestId} className="mt-4 rounded-xl border border-rose-200 bg-rose-50/50 p-4">
       <div className="flex items-start gap-3"><AppIcon name="alert" className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" /><div><h3 className="font-semibold text-rose-900">Đã từ chối {report.lots.length} lô hàng</h3><p className="mt-1 text-xs text-slate-500">{timestamp(report.createdAt)}</p></div></div>
-      <ul className="mt-3 space-y-1 text-sm">{report.lots.map(lot => <li key={lot.batchId}><span className="font-semibold">{lot.batchCode}</span> · {lot.productName} · {weight(lot.weightKg)} kg (nguyên lô)</li>)}</ul>
+      <ul className="mt-3 space-y-1 text-sm">{report.lots.map(lot => <li key={lot.batchId}><span className="font-semibold">{lot.batchCode}</span> · {lot.productName} · {weight(lot.weightKg)} kg (phần đã giao của đơn)</li>)}</ul>
       <p className="mt-3 whitespace-pre-wrap text-sm text-slate-800"><span className="font-semibold">Lý do: </span>{report.reason}</p>
       <p className="mt-3 text-sm font-semibold">Ảnh bằng chứng ({report.images.length})</p><div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{report.images.map(image => <EvidenceImage key={image.id} image={image} />)}</div>
       <p className="mt-4 text-sm text-slate-600">Đã gửi thông tin đến quản lý kho. Việc giải quyết và đối soát thực hiện bên ngoài hệ thống; hàng không được nhập trở lại kho.</p>
@@ -129,7 +129,7 @@ export default function OrderDeliveryRefusalPanel({ orderId, orderStatus, lines,
       <fieldset className="space-y-2"><legend className="mb-2 text-sm font-medium">Lô cần từ chối <span className="text-rose-600">*</span></legend>
         {availableLots.map(lot => <label key={lot.batchId} className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm ${selectedBatchIds.includes(lot.batchId) ? 'border-rose-300 bg-rose-50' : 'border-slate-200'}`}>
           <input type="checkbox" disabled={busy} checked={selectedBatchIds.includes(lot.batchId)} onChange={event => setSelectedBatchIds(current => event.target.checked ? [...current, lot.batchId] : current.filter(id => id !== lot.batchId))} className="mt-1 accent-rose-700" />
-          <span><span className="font-semibold">{lot.batchCode} · {lot.productName}</span><span className="mt-1 block text-xs text-slate-500">{weight(lot.weightKg)} kg / nguyên lô · {money(lot.wholeLotPrice)}</span></span>
+          <span><span className="font-semibold">{lot.batchCode} · {lot.productName}</span><span className="mt-1 block text-xs text-slate-500">{weight(lot.weightKg)} kg / phần hàng của đơn · {money(lot.wholeLotPrice)}</span></span>
         </label>)}
         <p className="text-xs text-slate-500">Đã chọn {selectedBatchIds.length}/{availableLots.length} lô. Các lô không chọn sẽ không bị từ chối.</p>
       </fieldset>

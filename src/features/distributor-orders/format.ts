@@ -7,7 +7,7 @@ export const orderStatuses: Record<string, string> = {
   DELIVERY_REFUSED: 'Đã từ chối nhận hàng',
   PARTIALLY_REFUSED: 'Từ chối một phần',
 }
-export const money = (value: number) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value)
+export const money = (value: number) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 2 }).format(value)
 export const weight = (value: number) => value.toLocaleString('vi-VN', { maximumFractionDigits: 3 })
 export const date = (value: string | null) => value ? value.slice(0, 10).split('-').reverse().join('/') : '—'
 export const timestamp = (value: string) => formatVietnamDateTime(/(?:Z|[+-]\d\d:\d\d)$/.test(value) ? value : `${value}Z`)

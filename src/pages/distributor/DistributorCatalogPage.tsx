@@ -8,11 +8,13 @@ import { ROUTES } from '@/constants/routes'
 import { getDistributorCatalog } from '@/services/orderService'
 import type { CatalogLot, DistributorQuery } from '@/types/order'
 import { Pagination } from '@/features/distributor-orders/shared'
-import { date, money, weight } from '@/features/distributor-orders/format'
+import { date } from '@/features/distributor-orders/format'
 import { useDistributorResource } from '@/features/distributor-orders/useDistributorResource'
 import type { DistributorOutletContext } from '@/layouts/DistributorLayout'
 import produceImage from '@/assets/images/home-produce.png'
 import LotImage from '@/features/distributor-orders/LotImage'
+import QuantitySelector from '@/features/distributor-orders/QuantitySelector'
+import { initialQuantity, selectedWeight } from '@/features/distributor-orders/weightPurchase'
 
 export default function DistributorCatalogPage() {
   const location = useLocation()
@@ -25,6 +27,7 @@ export default function DistributorCatalogPage() {
   const [supplierFilter, setSupplierFilter] = useState('')
   const [cropFilter, setCropFilter] = useState('')
   const [sort, setSort] = useState('')
+  const [quantities, setQuantities] = useState<Record<number, number>>({})
   const result = useDistributorResource(useCallback((signal: AbortSignal) => getDistributorCatalog(query, signal), [query]))
   const pageLots = result.data?.items ?? []
   const suppliers = [...new Set(pageLots.map(lot => lot.supplierName))].sort((a, b) => a.localeCompare(b, 'vi'))
@@ -32,10 +35,10 @@ export default function DistributorCatalogPage() {
   const crops = [...new Set(pageLots.map(lot => lot.cropName).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'))
   const visibleLots = pageLots
     .filter(lot => (!gradeFilter || lot.qualityGrade === gradeFilter) && (!supplierFilter || lot.supplierName === supplierFilter) && (!cropFilter || lot.cropName === cropFilter))
-    .sort((a, b) => sort === 'price-asc' ? a.wholeLotPrice - b.wholeLotPrice : sort === 'price-desc' ? b.wholeLotPrice - a.wholeLotPrice : sort === 'weight-desc' ? b.weightKg - a.weightKg : 0)
+    .sort((a, b) => sort === 'price-asc' ? (a.pricePer100Kg ?? 0) - (b.pricePer100Kg ?? 0) : sort === 'price-desc' ? (b.pricePer100Kg ?? 0) - (a.pricePer100Kg ?? 0) : sort === 'weight-desc' ? b.weightKg - a.weightKg : 0)
 
   function toggle(lot: CatalogLot) {
-    setSelected(current => current.some(item => item.batchId === lot.batchId) ? current.filter(item => item.batchId !== lot.batchId) : current.length < 20 ? [...current, lot] : current)
+    setSelected(current => current.some(item => item.batchId === lot.batchId) ? current.filter(item => item.batchId !== lot.batchId) : current.length < 20 ? [...current, { ...lot, requestedWeightKg: quantities[lot.batchId] ?? initialQuantity(lot.weightKg) }] : current)
   }
   function applySearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -55,7 +58,7 @@ export default function DistributorCatalogPage() {
     </form>
 
     <section className="dist-market-hero">
-      <div className="dist-market-hero-copy"><span className="dist-market-eyebrow">SAW MARKETPLACE · B2B</span><h1>Nông sản chất lượng.<br />Nguồn cung tin cậy.</h1><p>Khám phá các lô hàng đã kiểm định, mua nguyên lô trực tiếp từ kho.</p><button type="button" onClick={() => listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>Khám phá lô hàng <span aria-hidden="true">→</span></button></div>
+      <div className="dist-market-hero-copy"><span className="dist-market-eyebrow">SAW MARKETPLACE · B2B</span><h1>Nông sản chất lượng.<br />Nguồn cung tin cậy.</h1><p>Mua nông sản đã kiểm định theo khối lượng. Chọn bước 100 kg hoặc MAX toàn bộ tồn khả dụng, kể cả phần tồn cuối dưới 100 kg.</p><button type="button" onClick={() => listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>Khám phá lô hàng <span aria-hidden="true">→</span></button></div>
       <div className="dist-market-hero-art"><img src={produceImage} alt="Minh họa nông sản tại kho" /><span>Hình ảnh minh họa</span></div>
     </section>
 
@@ -83,14 +86,15 @@ export default function DistributorCatalogPage() {
       {result.loading ? <div role="status" className="dist-market-skeleton-grid">{Array.from({ length: 8 }, (_, index) => <div className="dist-market-skeleton" key={index}><span /><i /><i /><b /></div>)}</div> : <div className="dist-market-grid">
         {visibleLots.map(lot => {
           const checked = selected.some(item => item.batchId === lot.batchId)
-          const perKgPrice = lot.weightKg > 0 ? lot.wholeLotPrice / lot.weightKg : null
+          const chosen = selected.find(item => item.batchId === lot.batchId)
+          const quantity = chosen ? selectedWeight(chosen) : quantities[lot.batchId] ?? initialQuantity(lot.weightKg)
           return <article key={lot.batchId} className={'dist-market-card' + (checked ? ' is-selected' : '')}>
             <div className="dist-market-image"><LotImage imageUrl={lot.imageUrl} name={lot.productName} lazy /><span className="dist-grade-badge">Hạng {lot.qualityGrade ?? 'Chưa phân hạng'}</span></div>
             <div className="dist-market-card-body">
               <div className="dist-market-top"><span>{lot.batchCode}</span></div>
               <div className="dist-market-name"><h3>{lot.productName}</h3></div>
               <div className="dist-market-origin"><strong>{lot.supplierName}</strong><span>{lot.origin || 'Chưa có vùng trồng'}</span></div>
-              <div className="dist-market-values"><div><span>Giá nguyên lô</span><b className="dist-market-price">{money(lot.wholeLotPrice)}</b></div><div><span>{perKgPrice === null ? 'Khối lượng lô' : `${money(perKgPrice)}/kg`}</span><b>{weight(lot.weightKg)} kg</b></div></div>
+              <QuantitySelector available={lot.weightKg} pricePer100Kg={lot.pricePer100Kg ?? 0} value={quantity} onChange={requestedWeightKg => { setQuantities(current => ({ ...current, [lot.batchId]: requestedWeightKg })); if (checked) setSelected(current => current.map(item => item.batchId === lot.batchId ? { ...lot, requestedWeightKg } : item)) }}/>
               <div className="dist-market-dates"><div><small>Thu hoạch</small><b>{date(lot.harvestDate)}</b></div><div><small>Hạn sử dụng</small><b>{date(lot.expiryDate)}</b></div></div>
               <div className="dist-market-actions"><Link to={ROUTES.DISTRIBUTOR_LOT_DETAIL.replace(':id', String(lot.batchId))} state={{ selectedLots: selected }}>Chi tiết</Link><button type="button" aria-pressed={checked} disabled={!checked && selected.length >= 20} onClick={() => toggle(lot)} className={checked ? 'is-chosen' : ''}>{checked ? '✓ Đã chọn' : 'Chọn mua lô'}</button></div>
             </div>

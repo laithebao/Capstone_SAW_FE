@@ -1,4 +1,9 @@
 export interface WarehouseSaleOfferItem {
+  pricePer100Kg?: number | null;
+  pricingMode?: string;
+  onHandWeightKg?: number;
+  reservedWeightKg?: number;
+  issuedWeightKg?: number;
   requiresRepricing?: boolean;
   publicationSnapshot?: string;
   batchId: number;
@@ -26,6 +31,7 @@ export interface WarehouseSaleOfferPage {
 }
 
 export interface WarehouseSaleOfferUpdateRequest {
+  pricePer100Kg?: number;
   expectedSnapshot?: string;
   wholeLotPrice: number;
   isPublished: boolean;

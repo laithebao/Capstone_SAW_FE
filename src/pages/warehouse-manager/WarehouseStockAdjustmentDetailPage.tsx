@@ -2,6 +2,7 @@ import FormNotification from '@/components/common/FormNotification'
 import { useBackgroundRefresh } from '@/hooks/useBackgroundRefresh'
 import { formatVietnamDateTime } from '@/utils/vietnamTime'
 import AdjustmentResolutionPanel from '@/features/operation/components/AdjustmentResolutionPanel'
+import WeightLossPreview from '@/features/warehouse-orders/WeightLossPreview'
 import axios from 'axios'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
@@ -91,7 +92,8 @@ function ReviewContent({ id }: { id: number }) {
         {data.reservations.length > 0 && <div><h3 className="font-semibold">Giữ hàng / đơn liên quan</h3><ul className="mt-2 space-y-2 text-sm">{data.reservations.map(r => <li key={r.id}>Đơn {r.orderCode} · {r.batchCode} · {r.locationCode} · #{r.id} · <PickingStatus status={r.status} /> · giữ {pickingKg(r.reservedQuantityKg)}, đã soạn {pickingKg(r.pickedQuantityKg)}</li>)}</ul></div>}
       </section>
       {!!data.affectedDraftIssueIds?.length && <p className="rounded-lg bg-amber-50 p-4 text-sm text-amber-900">Phiếu xuất nháp sẽ bị vô hiệu khi hủy/điều chỉnh đơn: {data.affectedDraftIssueIds.map(v => '#' + v).join(', ')}. Chứng từ gốc được giữ để truy vết.</p>}
-      <AdjustmentResolutionPanel data={request} manager snapshot={data.reviewSnapshot} onChanged={refresh} />
+      {data.usesWeightPolicy && <WeightLossPreview impacts={data.weightImpacts ?? []} />}
+      {(!data.usesWeightPolicy || request.resolution?.state === 'REJECTED_HELD') && <AdjustmentResolutionPanel data={request} manager snapshot={data.reviewSnapshot} onChanged={refresh} />}
       <section className={card}><h2 className="text-lg font-bold">Ảnh bằng chứng</h2>{request.images.length ? <div className="flex flex-wrap gap-3">{request.images.map((i, index) => <a key={i.id} href={i.url} target="_blank" rel="noreferrer"><img className="h-36 w-48 rounded-lg object-cover" src={i.url} alt={`Bằng chứng ${index + 1}`} /></a>)}</div> : <p className="text-slate-500">Không có ảnh bằng chứng.</p>}</section>
       <section className={card}>{summary.status === 'PENDING' ? <><h2 className="text-lg font-bold">Quyết định của quản lý kho</h2><label className="block text-sm">Ghi chú duyệt / lý do từ chối<textarea aria-label="Ghi chú quyết định" disabled={busy} maxLength={1000} className={issueInput} rows={4} value={note} onChange={e => setNote(e.target.value)} /></label><div className="flex flex-wrap justify-end gap-3"><button disabled={locked || !data.canReject} className="rounded-lg border border-rose-300 px-4 py-2 text-rose-700 disabled:opacity-50" onClick={() => setPending({ decision: 'REJECT', snapshot: data.reviewSnapshot })}>Từ chối yêu cầu</button><button disabled={locked || !data.canApprove} className="rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white disabled:opacity-50" onClick={() => setPending({ decision: 'APPROVE', snapshot: data.reviewSnapshot })}>{request.resolution?.order ? summary.requestKind === 'DISPOSAL' ? 'Duyệt loại bỏ và hủy đơn' : request.resolution.state === 'CUSTOMER_ACCEPTED' ? 'Duyệt điều chỉnh và tiếp tục đơn' : 'Duyệt điều chỉnh tồn sau hủy đơn' : 'Duyệt yêu cầu'}</button></div></> : <><h2 className="text-lg font-bold">Kết quả xử lý</h2><p>Người xử lý: {request.reviewedBy ?? 'Chưa ghi nhận'}</p><p>Thời gian: {time(request.reviewedAt)}</p><p className="whitespace-pre-wrap break-words">Ghi chú: {request.reviewNote ?? 'Không có'}</p><p className="text-sm text-slate-500">Phiếu đã xử lý chỉ được xem.</p></>}</section>
     </>}

@@ -14,6 +14,10 @@ export interface DistributorDashboard {
   recentOrders: DistributorOrderSummary[]
 }
 export interface CatalogLot {
+  pricePer100Kg?: number | null
+  pricingMode?: string
+  availableWeightKg?: number
+  requestedWeightKg?: number
   batchId: number
   batchCode: string
   productName: string
@@ -73,12 +77,13 @@ export interface DistributorOrderDetail {
   receivedAt: string | null
   canCancel: boolean
   canConfirmReceipt: boolean
-  lines: { batchId: number; batchCode: string; productName: string; weightKg: number; wholeLotPrice: number; originalWeightKg?: number; originalWholeLotPrice?: number; isDeliveryRefused?: boolean }[]
+  lines: { batchId: number; batchCode: string; productName: string; weightKg: number; wholeLotPrice: number; agreedPricePer100Kg?: number | null; lineTotal?: number; originalWeightKg?: number; originalWholeLotPrice?: number; isDeliveryRefused?: boolean }[]
   history: { oldStatus: string | null; newStatus: string; changedAt: string; reason: string | null }[]
 }
 export interface CreateDistributorOrderRequest {
+  acceptedPolicyVersion?: string
   requestId: string
-  lots: { batchId: number; expectedPrice: number; expectedWeightKg: number }[]
+  lots: { batchId: number; expectedPrice: number; expectedWeightKg: number; requestedWeightKg?: number; expectedPricePer100Kg?: number }[]
   deliveryAddress: string
   contactPhone: string
   expectedDeliveryDate: string | null

@@ -57,7 +57,7 @@ try {
   await navigate(`/operation/goods-issues/create?orderId=${main}`)
   await until(() => evaluate(`!!document.querySelector('input[type="checkbox"]:not(:disabled)')`), 'whole-lot allocation')
   assert.equal(await evaluate(`document.querySelectorAll('input[type="number"]').length`),0)
-  assert.match(await text(), /Chọn nguyên lô để xuất/)
+  assert.match(await text(), /Chọn nguyên lô đã duyệt để xuất/)
   assert.equal(await evaluate("document.querySelector('input[aria-label=\"Người nhận\"]').readOnly"), true)
   assert.ok(await evaluate("document.querySelector('input[aria-label=\"Người nhận\"]').value.trim().length > 0"))
   await fill('textarea', 'Browser draft note')

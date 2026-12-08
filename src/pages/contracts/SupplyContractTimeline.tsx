@@ -7,7 +7,9 @@ type Item = { id: string; title: string; icon: LucideIcon; tone: 'blue' | 'green
 
 function buildContractTimeline(contract: SupplyContractDetail): Item[] {
   const { status } = contract;
-  const items: Item[] = [{ id: 'create', title: 'Quản lý kho đã tạo và gửi hợp đồng', icon: FilePlus, tone: 'blue', actor: contract.warehouseManagerName, date: contract.createdAt }];
+  const items: Item[] = [{ id: 'create', title: contract.contractMode === 'PREHARVEST_V2' ? 'Quản lý kho tạo bản hợp đồng thu mua' : 'Quản lý kho đã tạo và gửi hợp đồng', icon: FilePlus, tone: 'blue', actor: contract.warehouseManagerName, date: contract.createdAt }];
+  for (const confirmation of contract.confirmations ?? []) items.push({ id: `otp-${confirmation.partyType}-${confirmation.revision}`, title: `${confirmation.partyType === 'BUYER' ? 'Bên A' : 'Bên B'} xác nhận Email OTP · Phiên bản ${confirmation.revision}`, icon: UserCheck, tone: 'green', actor: confirmation.confirmerName, date: confirmation.confirmedAt });
+  if (status === 'PENDING_WAREHOUSE') items.push({ id: 'buyer-pending', title: 'Chờ bên thu mua xác nhận OTP', icon: Clock, tone: 'amber', future: true, description: 'Chưa gửi đến nhà cung cấp.' });
   if (contract.revision > 1) items.push({ id: 'revision', title: `Quản lý kho đã cập nhật hợp đồng · Phiên bản ${contract.revision}`, icon: FilePenLine, tone: 'purple', description: 'Thời gian và người cập nhật chưa được ghi nhận.' });
   if (contract.supplierRespondedAt) {
     const rejected = status === 'SUPPLIER_REJECTED' || Boolean(contract.supplierRejectionReason);
