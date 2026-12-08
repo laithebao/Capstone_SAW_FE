@@ -33,7 +33,7 @@ try {
   await b.until(()=>b.evaluate(`document.querySelector('section[aria-label="Xem trước hợp đồng"] .contract-document')?.innerText.includes('ISOLATED TEST BUYER')`),'full template visible before filling any form fields')
   assert.equal(await b.evaluate(`document.querySelector('${form} input[type=number]').value`),'')
   await b.screenshot('00-empty-contract-template.png')
-  await b.fill(`${form} input[aria-label="Nhà cung cấp"]`,'Isolated test supplier')
+  await b.fill(`${form} input[aria-label="Nhà cung cấp"]`,c.supplierCode)
   await b.until(()=>b.evaluate(`!!document.querySelector('[role=listbox][aria-label="Nhà cung cấp"] [role=option]')`),'eligible supplier')
   await b.evaluate(`document.querySelector('[role=listbox][aria-label="Nhà cung cấp"] [role=option]').click()`)
   await b.until(()=>b.evaluate(`document.querySelector('section[aria-label="Xem trước hợp đồng"] .contract-document')?.innerText.includes('BÊN B – BÊN CUNG CẤP: Isolated test supplier')`),'supplier updates in template before quantity, crop and price are filled')

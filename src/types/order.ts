@@ -77,7 +77,7 @@ export interface DistributorOrderDetail {
   receivedAt: string | null
   canCancel: boolean
   canConfirmReceipt: boolean
-  lines: { batchId: number; batchCode: string; productName: string; weightKg: number; wholeLotPrice: number; agreedPricePer100Kg?: number | null; lineTotal?: number; originalWeightKg?: number; originalWholeLotPrice?: number; isDeliveryRefused?: boolean }[]
+  lines: { batchId: number; batchCode: string; productName: string; weightKg: number; wholeLotPrice: number; agreedPricePer100Kg?: number | null; lineTotal?: number; originalWeightKg?: number; originalWholeLotPrice?: number; isCancelled?: boolean; cancellationReason?: string | null; isDeliveryRefused?: boolean }[]
   history: { oldStatus: string | null; newStatus: string; changedAt: string; reason: string | null }[]
 }
 export interface CreateDistributorOrderRequest {
