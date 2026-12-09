@@ -1,22 +1,65 @@
-export type RiskLevel = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL' | 'UNKNOWN';
+/**
+ * AI phân tích lô có nguy cơ hao hụt. Không có mức rủi ro, phần trăm hao hụt hay điểm số:
+ * AI chỉ nêu lô nào có nguy cơ, nguyên nhân (kèm số liệu và tài liệu) và giải pháp đề xuất.
+ */
+export type AssessmentStatus =
+  | 'AT_RISK'      // AI nêu nguy cơ, còn nguyên nhân kiểm chứng được
+  | 'NOT_AT_RISK'  // AI không nêu nguy cơ, kèm lý do dẫn số liệu
+  | 'NO_BASIS'     // AI có nhận định nhưng không còn căn cứ kiểm chứng được
+  | 'UNASSESSED'   // chưa xét được (AI hoặc kho tài liệu lỗi)
+  | 'LEGACY';      // bản ghi của chức năng dự báo cũ
 
-export type ActionPriority = 'IMMEDIATE' | 'URGENT' | 'RECOMMENDED' | 'MONITOR';
+export type ActionOwnerRole = 'WAREHOUSE_MANAGER' | 'OPERATION_STAFF' | 'QC_STAFF' | 'ADMINISTRATOR';
 
-export type ActionCategory = 
-  | 'TEMPERATURE' 
-  | 'HUMIDITY' 
-  | 'ROTATION' 
-  | 'DISPOSAL' 
-  | 'INSPECTION' 
-  | 'TRANSFER' 
-  | 'OTHER';
+/** Số liệu gốc trong cơ sở dữ liệu làm căn cứ cho một nguyên nhân. */
+export interface ForecastEvidenceItem {
+  factKey: string;
+  label: string;
+  value: string;
+  unit: string | null;
+}
 
+/** Đoạn tài liệu tham chiếu được trích dẫn cho một nguyên nhân. */
+export interface ForecastSourceItem {
+  chunkId: string;
+  title: string;
+  sourceFile: string;
+  excerpt: string;
+}
+
+export interface ForecastCauseItem {
+  text: string;
+  evidence: ForecastEvidenceItem[];
+  sources: ForecastSourceItem[];
+}
+
+/** Giải pháp do AI đề xuất, gắn với một nguyên nhân (causeIndex bắt đầu từ 0). */
 export interface ForecastActionItem {
-  priority: ActionPriority;
-  category: ActionCategory;
-  action: string;
+  text: string;
+  causeIndex: number;
+  ownerRole: ActionOwnerRole | string;
   reason: string;
-  deadline: string | null;
+  /** Mã việc trong danh mục chức năng SAW; rỗng ở bản ghi cũ. */
+  actionCode?: string;
+}
+
+export interface ForecastDataGapItem {
+  factKey: string;
+  label: string;
+}
+
+/** Một số liệu của lô mà AI đã nhận (đọc từ bảng số liệu đã lưu). */
+export interface ForecastFactItem {
+  key: string;
+  label: string;
+  value: string;
+  unit: string | null;
+}
+
+/** Cảnh báo chất lượng dữ liệu của lô do hệ thống tính (không do AI). */
+export interface ForecastDataQualityItem {
+  code: string;
+  message: string;
 }
 
 export interface SpoilageForecastResponse {
@@ -25,93 +68,43 @@ export interface SpoilageForecastResponse {
   productName: string;
   cropName: string;
   qualityGrade: string | null;
-  
-  // Chỉ số cốt lõi
-  predictedLossPercent: number | null;// % hao hụt ước tính
-  safeStorageRemainingDays: number | null;
-  riskLevel: RiskLevel;
-  forecastHorizonDays: number | null;
-  
-  // Khuyến nghị
-  recommendation: string;
+  status: AssessmentStatus;
+  atRisk: boolean;
+  causes: ForecastCauseItem[];
   actions: ForecastActionItem[];
-  
-  // Metadata
+  dataGaps: ForecastDataGapItem[];
+  notAtRiskReason: string | null;
   generatedAt: string;
   isFromCache: boolean;
   modelVersion: string;
+  /** Toàn bộ số liệu AI đã nhận cho lô; rỗng ở bản ghi cũ. */
+  facts?: ForecastFactItem[];
+  /** Cảnh báo chất lượng dữ liệu; rỗng khi không có hoặc ở bản ghi cũ. */
+  dataQuality?: ForecastDataQualityItem[];
 }
 
-export const RISK_LEVEL_CONFIG: Record<RiskLevel, {
-  label: string;
-  color: string;
-  bgColor: string;
-}> = {
-  LOW: {
-    label: 'Rủi ro thấp',
-    color: '#059669', // emerald-600
-    bgColor: '#ecfdf5', // emerald-50
-  },
-  MEDIUM: {
-    label: 'Rủi ro trung bình',
-    color: '#d97706', // amber-600
-    bgColor: '#fffbeb', // amber-50
-  },
-  HIGH: {
-    label: 'Rủi ro cao',
-    color: '#ea580c', // orange-600
-    bgColor: '#fff7ed', // orange-50
-  },
-  CRITICAL: {
-    label: 'Rủi ro nghiêm trọng',
-    color: '#dc2626', // red-600
-    bgColor: '#fef2f2', // red-50
-  },
-  UNKNOWN: {
-    label: 'Chưa xác định',
-    color: '#64748b',
-    bgColor: '#f8fafc',
-  }
+/** Kết quả của một lần phân tích toàn kho; các lô sắp theo mã lô, không xếp hạng. */
+export interface SpoilageForecastEnvelope {
+  eligibleBatchCount: number;
+  assessedBatchCount: number;
+  unassessedBatchCount: number;
+  generatedAt: string | null;
+  batches: SpoilageForecastResponse[];
+}
+
+export const OWNER_ROLE_LABELS: Record<string, string> = {
+  WAREHOUSE_MANAGER: 'Quản lý kho',
+  OPERATION_STAFF: 'Nhân viên vận hành',
+  OPERATION: 'Nhân viên vận hành', // bản ghi cũ
+  QC_STAFF: 'Nhân viên QC',
+  ADMINISTRATOR: 'Quản trị viên',
 };
 
-export const ACTION_PRIORITY_CONFIG: Record<ActionPriority, {
-  label: string;
-  color: string;
-  badgeClass: string;
-  order: number;
-}> = {
-  IMMEDIATE: {
-    label: 'Khẩn cấp (Ngay)',
-    color: '#dc2626',
-    badgeClass: 'bg-red-100 text-red-800 border-red-300',
-    order: 1
-  },
-  URGENT: {
-    label: 'Ưu tiên cao',
-    color: '#ea580c',
-    badgeClass: 'bg-orange-100 text-orange-800 border-orange-300',
-    order: 2
-  },
-  RECOMMENDED: {
-    label: 'Khuyến nghị',
-    color: '#2563eb',
-    badgeClass: 'bg-blue-100 text-blue-800 border-blue-300',
-    order: 3
-  },
-  MONITOR: {
-    label: 'Theo dõi',
-    color: '#64748b',
-    badgeClass: 'bg-slate-100 text-slate-800 border-slate-300',
-    order: 4
-  }
-};
+export function ownerRoleLabel(role: string): string {
+  return OWNER_ROLE_LABELS[role] ?? role;
+}
 
-export const ACTION_CATEGORY_LABELS: Record<ActionCategory, string> = {
-  TEMPERATURE: 'Nhiệt độ',
-  HUMIDITY: 'Độ ẩm',
-  ROTATION: 'Xuất kho / Luân chuyển',
-  DISPOSAL: 'Loại bỏ / Thanh lý',
-  INSPECTION: 'Kiểm định lại QC',
-  TRANSFER: 'Chuyển vị trí kho',
-  OTHER: 'Khác'
-};
+/** Hiển thị số liệu kèm đơn vị, ví dụ "9.1 °C". */
+export function formatEvidence(evidence: ForecastEvidenceItem): string {
+  return evidence.unit ? `${evidence.value} ${evidence.unit}` : evidence.value;
+}

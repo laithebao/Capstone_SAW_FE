@@ -57,19 +57,20 @@ test('chat sends the current batch and conversation and returns the API business
   assert.equal(adapter.mock.callCount(), 1)
 })
 
-test('forecast uses POST to generate and GET to read the saved results', async (t) => {
+test('risk analysis uses POST to generate and GET to read the saved envelope', async (t) => {
   const signal = new AbortController().signal
-  const forecast = { productBatchId: 42, riskLevel: 'HIGH', predictedLossPercent: null, actions: [] }
+  const batch = { productBatchId: 42, status: 'AT_RISK', atRisk: true, causes: [], actions: [], dataGaps: [] }
+  const envelope = { eligibleBatchCount: 1, assessedBatchCount: 1, unassessedBatchCount: 0, generatedAt: null }
   const adapter = mockAdapter(t, async (config) => {
     assert.equal(config.url, '/warehouse/spoilage-forecast')
     assert.equal(config.signal, signal)
     assert.equal(config.data, undefined)
     if (config.method === 'post') assert.equal(config.timeout, 0)
-    return response(config, { data: [{ ...forecast, isFromCache: config.method === 'get' }] })
+    return response(config, { data: { ...envelope, batches: [{ ...batch, isFromCache: config.method === 'get' }] } })
   })
 
-  assert.deepEqual(await generateSpoilageForecasts(signal), [{ ...forecast, isFromCache: false }])
-  assert.deepEqual(await getLatestSpoilageForecasts(signal), [{ ...forecast, isFromCache: true }])
+  assert.deepEqual(await generateSpoilageForecasts(signal), { ...envelope, batches: [{ ...batch, isFromCache: false }] })
+  assert.deepEqual(await getLatestSpoilageForecasts(signal), { ...envelope, batches: [{ ...batch, isFromCache: true }] })
   assert.deepEqual(adapter.mock.calls.map(({ arguments: [config] }) => config.method), ['post', 'get'])
 })
 
@@ -93,8 +94,8 @@ test('chat history reads pages and deletes only the authenticated account histor
   assert.equal(adapter.mock.callCount(), 2)
 })
 
-test('forecast preserves the server message when generation fails', async (t) => {
-  const data = { message: 'AI chưa tạo được dự báo. Vui lòng thử lại.' }
+test('risk analysis preserves the server message when generation fails', async (t) => {
+  const data = { message: 'AI trả về nhận định thiếu hoặc không hợp lệ. Vui lòng thử lại.' }
   mockAdapter(t, async (config) => {
     throw new AxiosError('Bad Gateway', undefined, config, undefined, response(config, data, 502))
   })
