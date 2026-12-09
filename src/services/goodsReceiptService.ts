@@ -12,6 +12,9 @@ export async function getGoodsReceipt(id: number, signal?: AbortSignal) {
 export async function getGoodsReceiptOptions(signal?: AbortSignal) {
   return (await apiClient.get<ApiResponse<GoodsReceiptOptions>>(`${base}/filters`, { signal })).data.data
 }
+export async function getGoodsReceiptCreateOptions(signal?: AbortSignal) {
+  return (await apiClient.get<ApiResponse<GoodsReceiptOptions>>(`${base}/create-options`, { signal })).data.data
+}
 export async function getGoodsReceiptBatches(supplierId: number, search: string, page: number, signal?: AbortSignal) {
   return (await apiClient.get<ApiResponse<PagedResponse<GoodsReceiptBatch>>>(`${base}/eligible-batches`, { params: { supplierId, search, page, pageSize: 10 }, signal })).data.data
 }

@@ -2,7 +2,7 @@ import { parseApiTimestamp } from '@/utils/vietnamTime'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { ROUTES } from '@/constants/routes'
-import { createGoodsReceipt, getGoodsReceiptOptions } from '@/services/goodsReceiptService'
+import { createGoodsReceipt, getGoodsReceiptCreateOptions } from '@/services/goodsReceiptService'
 import { getAuthErrorMessage } from '@/services/authService'
 import { useGoodsReceiptResource } from '@/features/operation/hooks/useGoodsReceiptResource'
 import GoodsReceiptBatchPicker from '@/features/operation/components/GoodsReceiptBatchPicker'
@@ -14,7 +14,7 @@ const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Mi
 
 export default function CreateGoodsReceiptPage() {
   const navigate = useNavigate()
-  const options = useGoodsReceiptResource(getGoodsReceiptOptions, true)
+  const options = useGoodsReceiptResource(getGoodsReceiptCreateOptions, true)
   const [supplier, setSupplier] = useState('')
   const [batch, setBatch] = useState<GoodsReceiptBatch | null>(null)
   const [location, setLocation] = useState('')
@@ -35,7 +35,7 @@ export default function CreateGoodsReceiptPage() {
   return <div className="mx-auto max-w-5xl space-y-5">
     <header className="flex flex-wrap justify-between gap-3"><div><p className="text-xs font-bold text-emerald-700">VẬN HÀNH · NHẬP KHO</p><h1 className="mt-1 text-2xl font-bold">TẠO PHIẾU NHẬP</h1><p className="mt-2 text-sm text-slate-500">Nhập toàn bộ số liệu đã kiểm nhận vào một vị trí kho.</p></div><Link className="text-sm text-emerald-700" to={ROUTES.OPERATION_GOODS_RECEIPTS}>← Quay lại danh sách</Link></header>
     {(error || options.error) && <div role="alert" className="rounded-xl bg-rose-50 p-4 text-rose-700">{error || options.error}{options.error && <button className="ml-2 underline" onClick={options.reload}>Thử lại</button>}{error && <Link className="ml-2 underline" to={ROUTES.OPERATION_GOODS_RECEIPTS}>Mở danh sách phiếu nhập</Link>}</div>}
-    {options.loading ? <p>Đang tải nhà cung cấp và vị trí kho...</p> : options.data && <form onSubmit={submit} className="space-y-5">
+    {options.loading ? <p>Đang tải nhà cung cấp và vị trí kho...</p> : options.data && !options.data.suppliers.length ? <p role="status" className="rounded-xl border border-slate-200 bg-white p-5 text-slate-500">Chưa có lô đủ điều kiện nhập kho cần xử lý.</p> : options.data && <form onSubmit={submit} className="space-y-5">
       <fieldset disabled={saving} className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <label className="block text-sm font-medium">Nhà cung cấp<select required aria-label="Nhà cung cấp" className={input} value={supplier} onChange={e => { setSupplier(e.target.value); setBatch(null); setError(null) }}><option value="">Chọn nhà cung cấp</option>{options.data.suppliers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
         {supplier && <GoodsReceiptBatchPicker key={supplier} supplierId={Number(supplier)} selected={batch} onSelect={setBatch} disabled={saving} />}
