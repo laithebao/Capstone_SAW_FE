@@ -181,7 +181,7 @@ export default function HomePage() {
             <article><img src={warehouseImage} alt="" loading="lazy" /><span className="home-feature-icon"><Warehouse /></span><div><h3>Quản lý kho</h3><p>Theo dõi tồn kho, vị trí lưu trữ và hoạt động nhập xuất.</p></div><ArrowDownRight className="home-feature-arrow" /></article>
             <article><img src={produceImage} alt="" loading="lazy" /><span className="home-feature-icon"><ClipboardCheck /></span><div><h3>Kiểm định chất lượng</h3><p>Ghi nhận kết quả QC và theo dõi điều kiện bảo quản.</p></div><ArrowDownRight className="home-feature-arrow" /></article>
             <article><img src={produceImage} alt="" loading="lazy" /><span className="home-feature-icon"><ScanLine /></span><div><h3>Truy xuất lô hàng</h3><p>Tra cứu thông tin và lịch sử xử lý theo từng lô nông sản.</p></div><ArrowDownRight className="home-feature-arrow" /></article>
-            <article><img src={warehouseImage} alt="" loading="lazy" /><span className="home-feature-icon"><ThermometerSun /></span><div><h3>Theo dõi rủi ro</h3><p>Tham khảo dự báo hao hụt và tình trạng nhiệt độ, độ ẩm.</p></div><ArrowDownRight className="home-feature-arrow" /></article>
+            <article><img src={warehouseImage} alt="" loading="lazy" /><span className="home-feature-icon"><ThermometerSun /></span><div><h3>Theo dõi rủi ro</h3><p>Tham khảo AI phân tích lô có nguy cơ hao hụt và tình trạng nhiệt độ, độ ẩm.</p></div><ArrowDownRight className="home-feature-arrow" /></article>
           </div>
         </section>
 

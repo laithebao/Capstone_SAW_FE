@@ -328,7 +328,7 @@ export default function StorageEnvironmentLogModal({
           </div>
 
           <div className="pt-2 text-[10px] text-slate-400">
-            * Dữ liệu nhiệt ẩm sau khi lưu sẽ là cơ sở bất biến để tính toán rủi ro hao hụt (AI Spoilage Forecast).
+            * Dữ liệu nhiệt ẩm sau khi lưu sẽ là số liệu để AI phân tích lô có nguy cơ hao hụt.
           </div>
 
           {/* Actions */}
